@@ -156,6 +156,14 @@ class ProofingSessionInfo {
   final String id;
   final String relyingParty;
   final List<String> requestedAttributes;
+
+  /// The age "age_over" answers for, so the consent screen can name it; null
+  /// when the flow asks none, or from a server that predates it.
+  final int? ageOver;
+
+  /// The documents the flow accepts, so only those are offered; null when
+  /// it accepts any, or from a server that predates it.
+  final List<DocumentType>? documentTypes;
   final DateTime expiresAt;
 
   /// The session's Active Authentication challenge (hex-encoded RND.IFD),
@@ -287,6 +295,8 @@ class ProofingSessionInfo {
     required this.id,
     required this.relyingParty,
     required this.requestedAttributes,
+    this.ageOver,
+    this.documentTypes,
     required this.expiresAt,
     this.aaChallenge,
     this.requiredChecks,
@@ -307,6 +317,13 @@ class ProofingSessionInfo {
     this.faceVerification,
     this.branding,
   });
+
+  /// The document the flow accepts when it is the only one, so the user
+  /// need not pick it.
+  DocumentType? get onlyDocumentType => documentTypes?.length == 1 ? documentTypes!.single : null;
+
+  /// Whether the flow accepts a document of [type].
+  bool acceptsDocumentType(DocumentType type) => documentTypes?.contains(type) ?? true;
 
   /// Whether the chip read must run Active Authentication: exactly when the
   /// flow asks for nfc.chip_auth. A server that doesn't say which checks it
@@ -330,6 +347,8 @@ class ProofingSessionInfo {
     id: json['id'] as String,
     relyingParty: json['relyingParty'] as String,
     requestedAttributes: (json['requestedAttributes'] as List<dynamic>? ?? const []).cast<String>(),
+    ageOver: json['ageOver'] as int?,
+    documentTypes: _documentTypesFromJson(json['documentTypes']),
     expiresAt: DateTime.parse(json['expiresAt'] as String),
     aaChallenge: json['aaChallenge'] as String?,
     requiredChecks: (json['requiredChecks'] as List<dynamic>?)?.cast<String>(),
@@ -363,6 +382,21 @@ class ProofingSessionInfo {
       _ => null,
     },
   );
+}
+
+DocumentType? _documentTypeFromWire(Object? value) => switch (value) {
+  'passport' => DocumentType.passport,
+  'identity_card' => DocumentType.identityCard,
+  'residence_permit' => DocumentType.residencePermit,
+  'drivers_license' => DocumentType.drivingLicence,
+  _ => null,
+};
+
+/// Null (any document) when absent, or when it names none this app reads.
+List<DocumentType>? _documentTypesFromJson(Object? value) {
+  if (value is! List<dynamic>) return null;
+  final types = value.map(_documentTypeFromWire).nonNulls.toList();
+  return types.isEmpty ? null : types;
 }
 
 /// A session's branding: the requester's name, its theme's `#rrggbb` colours
@@ -512,12 +546,7 @@ class ProofingChipAccess {
 
   /// Null when the stored key is incomplete (e.g. from another client).
   static ProofingChipAccess? fromJson(Map<String, dynamic> json) {
-    final type = switch (json['documentType']) {
-      'passport' => DocumentType.passport,
-      'identity_card' => DocumentType.identityCard,
-      'drivers_license' => DocumentType.drivingLicence,
-      _ => null,
-    };
+    final type = _documentTypeFromWire(json['documentType']);
     final number = json['documentNumber'] as String?;
     if (type == null || number == null || number.isEmpty) return null;
     return ProofingChipAccess(
@@ -536,6 +565,7 @@ class ProofingChipAccess {
     'documentType': switch (documentType) {
       DocumentType.passport => 'passport',
       DocumentType.identityCard => 'identity_card',
+      DocumentType.residencePermit => 'residence_permit',
       DocumentType.drivingLicence => 'drivers_license',
     },
     'documentNumber': documentNumber,
@@ -615,6 +645,12 @@ class ProofingStepResponse {
   /// (after the last step the session waits for [readyToSubmit]'s submit,
   /// and the server omits currentStep for a session without a flow).
   bool get complete => lifecycle == proofingLifecycleComplete;
+
+  /// Whether this app's part is done while the session still runs: the
+  /// server has no step left for it and waits for no submit, as when the
+  /// browser takes the document photo after the app and then decides.
+  bool get appPartDone =>
+      lifecycle == proofingLifecycleActive && currentStep != null && currentStep!.isEmpty && !readyToSubmit;
 }
 
 /// `POST .../submit` refused because not every step has a result yet (409
@@ -1408,7 +1444,7 @@ class ProofingSessionClient {
   }
 
   /// Submits the document_photo step - the photos of the document's
-  /// [front] and, unless it has none worth taking (a passport), its [back],
+  /// [front] and its [back],
   /// released to the relying party as the result's documentImage - in one
   /// request once both are taken. The back is left out entirely without one.
   Future<ProofingStepResponse> submitDocumentPhotoStep(

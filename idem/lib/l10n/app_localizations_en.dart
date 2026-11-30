@@ -80,6 +80,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get idDocumentIdentityCard => 'Identity card';
 
   @override
+  String get idDocumentResidencePermit => 'Residence permit';
+
+  @override
   String get idDocumentDrivingLicence => 'Driving licence';
 
   @override
@@ -112,6 +115,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(documentType, {
       'passport': 'passport',
       'identityCard': 'identity card',
+      'residencePermit': 'residence permit',
       'drivingLicence': 'driving license',
       'other': 'document',
     });
@@ -143,6 +147,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(documentType, {
       'passport': 'passport',
       'identityCard': 'identity card',
+      'residencePermit': 'residence permit',
       'drivingLicence': 'driving license',
       'other': 'document',
     });
@@ -211,6 +216,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get docPhotoBackInstructions => 'Turn your document over and place the back inside the frame.';
 
   @override
+  String get docPhotoBackPassport => 'Now place the back of the page with your photo inside the frame.';
+
+  @override
   String get docPhotoSideFront => 'Front';
 
   @override
@@ -222,16 +230,51 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get docPhotoNoBack => 'My document has no back';
+  String get docPhotoTakeAnyway => 'Take photo anyway';
 
   @override
-  String get docPhotoTake => 'Take photo';
+  String get docPhotoShowTips => 'Show tips';
+
+  @override
+  String get docPhotoHintNoDocument => 'Place the whole document inside the frame, on a plain surface.';
+
+  @override
+  String get docPhotoHintNoPortrait => 'Place the side with your photo inside the frame.';
+
+  @override
+  String get docPhotoHintNoMrz => 'Place the side with the machine-readable lines (<<<) inside the frame.';
+
+  @override
+  String get docPhotoHintGlare => 'Reflection on the document. Tilt it slightly.';
+
+  @override
+  String get docPhotoHintTilted => 'Hold your phone straight above the document.';
+
+  @override
+  String get docPhotoHintUnreadable => 'The text on the document isn\'t readable yet. Hold it still, in good light.';
+
+  @override
+  String get docPhotoHintTooDark => 'Too dark. Move to a place with more light.';
+
+  @override
+  String get docPhotoHintBlurry => 'Not sharp yet. Hold your phone still.';
+
+  @override
+  String get docPhotoHoldStill => 'Hold still…';
+
+  @override
+  String get docPhotoSidesMismatch =>
+      'The sides don\'t seem to be of the same document. Take the photos again, of one document.';
 
   @override
   String get docPhotoReviewTitle => 'Check the photo';
 
   @override
   String get docPhotoReviewMessage => 'Are all details sharp and readable, without glare or anything covering them?';
+
+  @override
+  String get docPhotoReviewAnywayMessage =>
+      'This photo didn\'t pass the checks. Retake it, or use it if all details are sharp and readable.';
 
   @override
   String get docPhotoReviewScannedMessage =>
@@ -242,6 +285,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get docPhotoUse => 'Use photo';
+
+  @override
+  String get docPhotoPreparing => 'Preparing the photo…';
 
   @override
   String get docPhotoErrorNoCamera => 'No camera available';
@@ -510,18 +556,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get proofingAttributeEverything => 'Everything the app reads from your document';
 
   @override
+  String proofingAttributeAgeOver(int age) {
+    return 'Whether you are $age or older';
+  }
+
+  @override
+  String get proofingAttributeAgeCheck => 'Whether you are old enough';
+
+  @override
   String proofingSentTo(String relyingParty) {
-    return 'Sent to $relyingParty';
+    return 'Saved for $relyingParty';
   }
 
   @override
   String proofingSentBrowserFace(String relyingParty) {
-    return 'Your document identity was sent to $relyingParty. Finish face verification in the browser tab where you started this session.';
+    return 'Your document details are saved for this verification. $relyingParty receives them once you finish. Finish face verification in the browser tab where you started this session.';
   }
 
   @override
   String proofingSentEverything(String relyingParty) {
-    return 'Everything this verification needed from this device was sent to $relyingParty.';
+    return 'Everything this verification needed from this device is saved. $relyingParty receives it once the verification is finished.';
   }
 
   @override
@@ -532,7 +586,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String proofingShareBody(String relyingParty) {
-    return 'Your document details were sent to $relyingParty. Finish to complete the verification.';
+    return 'Your document details are saved for this verification. $relyingParty receives them when you finish.';
   }
 
   @override
@@ -556,6 +610,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(docType, {
       'passport': 'passport',
       'identityCard': 'ID card',
+      'residencePermit': 'residence permit',
       'drivingLicence': 'driving licence',
       'other': 'document',
     });
@@ -805,6 +860,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(documentType, {
       'passport': 'passport',
       'identityCard': 'identity card',
+      'residencePermit': 'residence permit',
       'drivingLicence': 'driving licence',
       'other': 'document',
     });
@@ -862,6 +918,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get consentTheyWillReceive => 'They will receive';
+
+  @override
+  String consentStepByStep(String party) {
+    return 'Your details go to the verification service step by step, so you can continue on another device. $party only receives them when you finish. If you stop, they are deleted when this request expires.';
+  }
 
   @override
   String get qrScanClose => 'Close';
@@ -936,6 +997,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(documentType, {
       'passport': 'passport',
       'identityCard': 'ID card',
+      'residencePermit': 'residence permit',
       'drivingLicence': 'driving licence',
       'other': 'document',
     });
@@ -950,6 +1012,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(documentType, {
       'passport': 'Passport',
       'identityCard': 'ID card',
+      'residencePermit': 'Residence permit',
       'drivingLicence': 'Driving licence',
       'other': 'Document',
     });
@@ -981,6 +1044,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(documentType, {
       'passport': 'passport',
       'identityCard': 'ID card',
+      'residencePermit': 'residence permit',
       'drivingLicence': 'driving licence',
       'other': 'document',
     });
@@ -992,6 +1056,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(documentType, {
       'passport': 'passport',
       'identityCard': 'ID card',
+      'residencePermit': 'residence permit',
       'drivingLicence': 'driving licence',
       'other': 'document',
     });
@@ -1003,6 +1068,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(documentType, {
       'passport': 'Close the passport and lay it on a flat, non-metal surface.',
       'identityCard': 'Lay the ID card on a flat, non-metal surface.',
+      'residencePermit': 'Lay the residence permit on a flat, non-metal surface.',
       'drivingLicence': 'Lay the driving licence on a flat, non-metal surface.',
       'other': 'Lay the document on a flat, non-metal surface.',
     });
@@ -1038,10 +1104,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nfcReadingFailedTitle => 'Reading failed';
 
   @override
+  String wrongDocumentTitle(String documentType) {
+    String _temp0 = intl.Intl.selectLogic(documentType, {
+      'identityCard': 'This is an ID card',
+      'residencePermit': 'This is a residence permit',
+      'other': 'This is another document',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String wrongDocumentHint(String documentType) {
+    String _temp0 = intl.Intl.selectLogic(documentType, {
+      'identityCard': 'Go back and choose ID card.',
+      'residencePermit': 'Go back and choose residence permit.',
+      'other': 'Go back and choose the right document.',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String nfcReadingFailedSubtitle(String documentType) {
     String _temp0 = intl.Intl.selectLogic(documentType, {
       'passport': 'passport',
       'identityCard': 'ID card',
+      'residencePermit': 'residence permit',
       'drivingLicence': 'driving licence',
       'other': 'document',
     });
@@ -1056,6 +1143,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(documentType, {
       'passport': 'passport',
       'identityCard': 'ID card',
+      'residencePermit': 'residence permit',
       'drivingLicence': 'driving licence',
       'other': 'document',
     });
@@ -1070,6 +1158,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(documentType, {
       'passport': 'passport',
       'identityCard': 'ID card',
+      'residencePermit': 'residence permit',
       'drivingLicence': 'driving licence',
       'other': 'document',
     });
@@ -1105,6 +1194,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(documentType, {
       'passport': 'Passport',
       'identityCard': 'ID card',
+      'residencePermit': 'Residence permit',
       'drivingLicence': 'Driving licence',
       'other': 'Document',
     });
@@ -1116,6 +1206,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(documentType, {
       'passport': 'passport',
       'identityCard': 'ID card',
+      'residencePermit': 'residence permit',
       'drivingLicence': 'driving licence',
       'other': 'document',
     });
@@ -1136,6 +1227,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(docType, {
       'passport': 'Place the photo page in the frame',
       'identityCard': 'Place the back of your ID card in the frame',
+      'residencePermit': 'Place the back of your residence permit in the frame',
       'drivingLicence': 'Place the back of your driving licence in the frame',
       'other': 'Place your document in the frame',
     });
@@ -1147,6 +1239,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(docType, {
       'passport': 'Make sure the two lines of text at the bottom are sharp and not covered by your fingers or glare.',
       'identityCard':
+          'Make sure the three lines of text at the bottom are sharp and not covered by your fingers or glare.',
+      'residencePermit':
           'Make sure the three lines of text at the bottom are sharp and not covered by your fingers or glare.',
       'drivingLicence': 'Make sure the line of text at the bottom is sharp and not covered by your fingers or glare.',
       'other': 'Make sure the text at the bottom is sharp and not covered by your fingers or glare.',
@@ -1185,6 +1279,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(docType, {
       'passport': 'passport',
       'identityCard': 'ID card',
+      'residencePermit': 'residence permit',
       'drivingLicence': 'driving licence',
       'other': 'document',
     });
@@ -1205,6 +1300,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(docType, {
       'passport': 'Passport number',
       'identityCard': 'Identity card number',
+      'residencePermit': 'Document number',
       'drivingLicence': 'Driving licence number',
       'other': 'Document number',
     });

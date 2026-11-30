@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mrz_capture/mrz_capture.dart';
 import 'package:vcmrtd/vcmrtd.dart';
+import 'package:idem/services/proofing_chip_evidence.dart';
 import 'package:idem/services/proofing_session_client.dart';
 
 void main() {
@@ -28,6 +29,29 @@ void main() {
       expect(json['documentType'], 'drivers_license');
       final mrz = ProofingChipAccess.fromJson(json)!.toScannedMrz() as ScannedDriverLicenseMRZ;
       expect([mrz.documentNumber, mrz.version, mrz.randomData, mrz.configuration], ['DL123', '1', 'RND', 'CFG']);
+    });
+
+    test('round-trips a residence permit key as a residence permit', () {
+      final key = ProofingChipAccess.fromScannedMrz(
+        ScannedPassportMRZ(
+          documentNumber: 'D23145890',
+          countryCode: 'NLD',
+          dateOfBirth: DateTime(1974, 8, 12),
+          dateOfExpiry: DateTime(2032, 4, 15),
+          documentType: DocumentType.residencePermit,
+        ),
+        DocumentType.residencePermit,
+      );
+      final json = key.toJson();
+      expect(json['documentType'], 'residence_permit');
+      final mrz = ProofingChipAccess.fromJson(json)!.toScannedMrz() as ScannedPassportMRZ;
+      expect(mrz.documentType, DocumentType.residencePermit);
+      expect(mrz.documentNumber, 'D23145890');
+      expect(mrz.dateOfExpiry, DateTime(2032, 4, 15));
+    });
+
+    test('a key of a type this app does not know opens nothing', () {
+      expect(ProofingChipAccess.fromJson({'documentType': 'visa', 'documentNumber': 'X1'}), isNull);
     });
 
     test('an incomplete key opens nothing', () {
@@ -117,6 +141,58 @@ void main() {
 
     test('is on for a server that does not list its checks', () {
       expect(ProofingSessionInfo.fromJson(view()).requiresActiveAuthentication, isTrue);
+    });
+  });
+
+  group('ProofingSessionInfo.documentTypes', () {
+    ProofingSessionInfo info(Object? documentTypes) => ProofingSessionInfo.fromJson({
+      'id': 's1',
+      'relyingParty': 'RP',
+      'expiresAt': '2030-01-01T00:00:00Z',
+      'documentTypes': ?documentTypes,
+    });
+
+    test('offers the documents the flow accepts, and needs no choice of the only one', () {
+      final two = info(['identity_card', 'drivers_license']);
+      expect(two.documentTypes, [DocumentType.identityCard, DocumentType.drivingLicence]);
+      expect(two.acceptsDocumentType(DocumentType.passport), isFalse);
+      expect(two.onlyDocumentType, isNull);
+      expect(info(['residence_permit']).onlyDocumentType, DocumentType.residencePermit);
+    });
+
+    test('offers every document when absent or naming none this app reads', () {
+      for (final view in [
+        info(null),
+        info(['visa']),
+      ]) {
+        expect(view.documentTypes, isNull);
+        expect(view.acceptsDocumentType(DocumentType.passport), isTrue);
+        expect(view.onlyDocumentType, isNull);
+      }
+    });
+  });
+
+  group('ProofingStepResponse.appPartDone', () {
+    ProofingStepResponse response({
+      String lifecycle = proofingLifecycleActive,
+      String? currentStep = '',
+      bool ready = false,
+    }) => ProofingStepResponse(
+      status: 'in_progress',
+      lifecycle: lifecycle,
+      currentStep: currentStep,
+      readyToSubmit: ready,
+    );
+
+    test('is done once the server has nothing left for the app and waits for no submit', () {
+      expect(response().appPartDone, isTrue);
+    });
+
+    test('is not done with a step left, a submit to come, a finished session or a server that does not say', () {
+      expect(response(currentStep: 'nfc_read').appPartDone, isFalse);
+      expect(response(ready: true).appPartDone, isFalse);
+      expect(response(lifecycle: proofingLifecycleComplete).appPartDone, isFalse);
+      expect(response(currentStep: null).appPartDone, isFalse);
     });
   });
 
@@ -273,6 +349,17 @@ void main() {
       expect(ProofingPhotoInfo.fromSelfie(jpeg).toJson()['mimeType'], 'image/jpeg');
       expect(ProofingPhotoInfo.fromSelfie(Uint8List(0)).toJson()['mimeType'], 'image/jpeg');
     });
+  });
+
+  test('a residence permit chip read is sent as ICAO evidence, its type taken from the MRZ', () {
+    final data = _fakePassportData();
+    final evidence = ProofingChipEvidence.from(
+      data,
+      RawDocumentData(dataGroups: {'DG1': '1122'}, efSod: 'aabb'),
+      DocumentType.residencePermit,
+    );
+    expect(evidence.mrtdEvidence.toJson()['documentType'], 'icao');
+    expect(evidence.document.toJson()['type'], data.mrz.documentCode);
   });
 
   group('ProofingMrtdEvidence', () {
