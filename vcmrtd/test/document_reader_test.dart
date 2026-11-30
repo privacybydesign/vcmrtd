@@ -677,6 +677,32 @@ void main() {
       expect(progress.last, 1.0);
     });
 
+    test('logs a data group once and updates the iOS alert only when its text changes, however many chunks', () async {
+      final h = makeHarness(present: {DataGroups.dg1, DataGroups.dg2});
+      h.dgr.progressReports['DG2'] = [for (var i = 1; i <= 80; i++) (i * 250, 20000)];
+      String coarse(DocumentReaderState s) =>
+          s is DocumentReaderReadingDataGroup ? '${s.dataGroup} ${(s.progress * 10).floor() * 10}%' : _msg(s);
+
+      await h.reader.readDocument(iosNfcMessages: coarse);
+
+      final logs = h.reader.getLogs();
+      expect(RegExp('DocumentReaderReadingDataGroup').allMatches(logs).length, lessThanOrEqualTo(2));
+      final dg2Messages = h.nfc.iosMessages.where((m) => m.startsWith('DG2 ')).toList();
+      expect(dg2Messages, [
+        'DG2 0%',
+        'DG2 10%',
+        'DG2 20%',
+        'DG2 30%',
+        'DG2 40%',
+        'DG2 50%',
+        'DG2 60%',
+        'DG2 70%',
+        'DG2 80%',
+        'DG2 90%',
+        'DG2 100%',
+      ]);
+    });
+
     test('keeps the progress of a data group within 0 and 1 when more bytes than the total are reported', () async {
       final h = makeHarness(present: {DataGroups.dg1});
       h.dgr.progressReports['DG1'] = [(120, 100)];

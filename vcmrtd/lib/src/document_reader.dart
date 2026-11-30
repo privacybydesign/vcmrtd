@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -39,6 +40,10 @@ class DocumentReader<DocType extends DocumentData> extends Notifier<DocumentRead
   List<String> _log = [];
   List<String> _sensitiveLog = [];
   IosNfcMessageMapper? _iosNfcMessageMapper;
+
+  /// The iOS alert message last sent, so chunk progress only updates the
+  /// alert when its text changes.
+  String? _lastIosAlertMessage;
 
   // Files already successfully read on a prior *failed* attempt at this
   // document (map key is the data group name, e.g. "DG2"). If readDocument()
@@ -236,7 +241,7 @@ class DocumentReader<DocType extends DocumentData> extends Notifier<DocumentRead
           authMethod: method,
           whenConnected: () async {
             bytes = await read(
-              onProgress: (bytesRead, total) => _setState(stateAt((bytesRead / total).clamp(0.0, 1.0))),
+              onProgress: (bytesRead, total) => _setChunkProgress(stateAt((bytesRead / total).clamp(0.0, 1.0))),
             );
             final hexData = bytes!.hex();
             if (hexData.isNotEmpty) {
@@ -503,8 +508,32 @@ class DocumentReader<DocType extends DocumentData> extends Notifier<DocumentRead
     state = s;
     final message = _iosNfcMessageMapper?.call(state);
     if (message != null && nfc.isConnected()) {
+      _lastIosAlertMessage = message;
       await nfc.setIosAlertMessage(message);
     }
+  }
+
+  /// Progress within a data group, reported after every chunk the chip sends.
+  /// The state follows every chunk, but the log line and the iOS alert only
+  /// follow when the alert text changes: the photo comes in many chunks, and a
+  /// line per chunk would bury the useful lines in the logs a failure carries,
+  /// while the alert text changes far less often. The data group itself is
+  /// logged once, when its read starts.
+  void _setChunkProgress(DocumentReaderReadingDataGroup s) {
+    if (!ref.mounted) {
+      return;
+    }
+    state = s;
+    final message = _iosNfcMessageMapper?.call(s);
+    if (message == null || message == _lastIosAlertMessage || !nfc.isConnected()) {
+      return;
+    }
+    _lastIosAlertMessage = message;
+    unawaited(
+      nfc.setIosAlertMessage(message).catchError((Object e) {
+        _addLog('Failed to update the iOS NFC message: $e');
+      }),
+    );
   }
 
   void _addLog(String log) {
@@ -525,6 +554,7 @@ class DocumentReader<DocType extends DocumentData> extends Notifier<DocumentRead
     _log = [];
     _sensitiveLog = [];
     _iosNfcMessageMapper = mapper;
+    _lastIosAlertMessage = null;
     _isCancelled = false;
     await checkNfcAvailability();
     if (state is! DocumentReaderNfcUnavailable) {

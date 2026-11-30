@@ -193,6 +193,7 @@ class MrtdApi {
     final length = dtl.length.value - (chunk1.data!.length - dtl.encodedLen);
     final total = dtl.encodedLen + dtl.length.value;
     onProgress?.call(chunk1.data!.length, total);
+
     final chunk2 = await _readBinary(
       offset: chunk1.data!.length,
       length: length,
