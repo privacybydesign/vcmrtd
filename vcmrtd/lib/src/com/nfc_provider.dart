@@ -16,8 +16,13 @@ class NfcProviderError extends ComProviderError {
   // The plugin reports a lost tag as a generic "Communication error" and
   // carries the platform's own text in the details: Android's
   // TagLostException message and the English iOS description of
-  // NFCReaderError.readerTransceiveErrorTagConnectionLost.
-  static final _tagLostPattern = RegExp(r'tag was lost|tag connection lost', caseSensitive: false);
+  // NFCReaderError.readerTransceiveErrorTagConnectionLost. On iOS a chip that
+  // stops answering also shows up as a tag response error, a tag that is no
+  // longer connected, or iOS ending the session itself.
+  static final _tagLostPattern = RegExp(
+    r'tag was lost|tag connection lost|tag response error|tag is not connected|session invalidated unexpectedly',
+    caseSensitive: false,
+  );
 
   // Matches on text because PACE rewraps every exception in a PACEError that
   // only keeps the original message.
