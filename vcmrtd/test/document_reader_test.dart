@@ -8,6 +8,9 @@
 //
 // NfcProvider.nfcStatus throws a MissingPluginException under `flutter test`;
 // checkNfcAvailability() swallows it, so state stays DocumentReaderPending.
+import 'dart:async';
+import 'dart:io' show Platform;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -96,6 +99,41 @@ class _NeverConnectsNfcProvider extends FakeNfcProvider {
   Future<void> connect({Duration? timeout, String iosAlertMessage = ""}) async {
     connectCount++;
     throw SensitiveException(nonSensitive: 'no tag found', sensitive: 'raw platform error detail');
+  }
+}
+
+/// NfcProvider whose connect() and reconnect() follow scripted outcomes: each
+/// call takes the next entry, null succeeds and anything else is thrown;
+/// past the end of a script every call succeeds. forceCleanup() ends the
+/// session, as the real one does.
+class _ScriptedNfcProvider extends FakeNfcProvider {
+  _ScriptedNfcProvider({List<Object?>? connect, List<Object?>? reconnect})
+    : _connectScript = connect ?? [],
+      _reconnectScript = reconnect ?? [];
+
+  final List<Object?> _connectScript;
+  final List<Object?> _reconnectScript;
+
+  @override
+  Future<void> connect({Duration? timeout, String iosAlertMessage = ""}) async {
+    connectCount++;
+    events.add('connect');
+    final error = _connectScript.isEmpty ? null : _connectScript.removeAt(0);
+    if (error != null) throw error;
+    _connected = true;
+  }
+
+  @override
+  Future<void> reconnect() async {
+    reconnectCount++;
+    final error = _reconnectScript.isEmpty ? null : _reconnectScript.removeAt(0);
+    if (error != null) throw error;
+  }
+
+  @override
+  Future<void> forceCleanup() async {
+    await super.forceCleanup();
+    _connected = false;
   }
 }
 
@@ -1121,6 +1159,208 @@ void main() {
       expect(h.nfc.forceCleanupCount, 0);
       expect(h.nfc.events.first, 'disconnect');
       expect(h.nfc.events.indexOf('disconnect'), lessThan(h.nfc.events.indexOf('connect')));
+    });
+  });
+
+  // The iOS paths: DocumentReader.isIOS is faked, as the tests run on the host.
+  group('iOS recovery', () {
+    // The platform's texts, as flutter_nfc_kit passes them on.
+    final chipSilent = NfcProviderError(
+      'PlatformException(500, Communication error with iso7816 tag, Tag response error / no response, null)',
+    );
+    final sessionEndedByIos = NfcProviderError(
+      'PlatformException(500, Generic NFC Error, Session invalidated unexpectedly, null)',
+    );
+    final sheetClosed = NfcProviderError('PlatformException(409, SessionCanceled, Session invalidated by user, null)');
+    final nfcBusy = NfcProviderError('PlatformException(500, Generic NFC Error, System resource unavailable, null)');
+
+    setUp(() => DocumentReader.isIOS = () => true);
+    tearDown(() => DocumentReader.isIOS = () => Platform.isIOS);
+
+    /// Asks the user to carry on after iOS ended the session, as irmamobile does.
+    final askToResume = DocumentReaderConfig(
+      readIfAvailable: DataGroups.values.toSet(),
+      askToResumeAfterSessionEnded: true,
+    );
+
+    /// Records every state, and continues as the user would once the reader
+    /// asks to.
+    List<DocumentReaderState> recordAndResume(Harness h) {
+      final history = <DocumentReaderState>[];
+      h.container.listen(h.provider, (_, next) {
+        history.add(next);
+        if (next is DocumentReaderSessionEnded) {
+          scheduleMicrotask(h.reader.resumeAfterSessionEnded);
+        }
+      });
+      return history;
+    }
+
+    test('a dropped chip found again in the same session carries on without a new session', () async {
+      final nfc = _ScriptedNfcProvider();
+      final h = makeHarness(
+        nfc: nfc,
+        present: {DataGroups.dg1, DataGroups.dg2},
+        steps: {
+          'DG2': [_Step.fail(chipSilent)],
+        },
+      );
+      final history = recordAndResume(h);
+
+      final result = await h.reader.readDocument(iosNfcMessages: _msg);
+
+      expect(result, isNotNull);
+      expect(nfc.reconnectCount, 1);
+      expect(nfc.connectCount, 1);
+      expect(history.whereType<DocumentReaderSessionEnded>(), isEmpty);
+    });
+
+    test('iOS ending the session waits for the user, then carries on in a new session', () async {
+      final nfc = _ScriptedNfcProvider(reconnect: [sessionEndedByIos]);
+      final h = makeHarness(
+        config: askToResume,
+        nfc: nfc,
+        present: {DataGroups.dg1, DataGroups.dg2},
+        steps: {
+          'DG2': [_Step.fail(chipSilent)],
+        },
+      );
+      final history = recordAndResume(h);
+
+      final result = await h.reader.readDocument(iosNfcMessages: _msg);
+
+      expect(result, isNotNull);
+      final ended = history.whereType<DocumentReaderSessionEnded>().single;
+      // It keeps the step it was on, so the progress stays.
+      expect(ended.previousState, isA<DocumentReaderReadingDataGroup>());
+      expect(history.whereType<DocumentReaderCancelled>(), isEmpty);
+      expect(nfc.connectCount, 2);
+      // The data group goes on from the new session.
+      expect(h.dgr.calls.where((c) => c == 'DG2'), hasLength(2));
+    });
+
+    test('without asking the user, iOS ending the session opens a new one at once', () async {
+      final nfc = _ScriptedNfcProvider(reconnect: [sessionEndedByIos]);
+      final h = makeHarness(
+        nfc: nfc,
+        present: {DataGroups.dg1, DataGroups.dg2},
+        steps: {
+          'DG2': [_Step.fail(chipSilent)],
+        },
+      );
+      final history = <DocumentReaderState>[];
+      h.container.listen(h.provider, (_, next) => history.add(next));
+
+      final result = await h.reader.readDocument(iosNfcMessages: _msg);
+
+      expect(result, isNotNull);
+      expect(history.whereType<DocumentReaderSessionEnded>(), isEmpty);
+      expect(nfc.connectCount, 2);
+    });
+
+    test('closing the sheet while it looks for the chip again is still a cancel', () async {
+      final nfc = _ScriptedNfcProvider(reconnect: [sheetClosed]);
+      final h = makeHarness(
+        nfc: nfc,
+        present: {DataGroups.dg1, DataGroups.dg2},
+        steps: {
+          'DG2': [_Step.fail(chipSilent)],
+        },
+      );
+      final history = recordAndResume(h);
+
+      final result = await h.reader.readDocument(iosNfcMessages: _msg);
+
+      expect(result, isNull);
+      expect(h.state, isA<DocumentReaderCancelled>());
+      expect(history.whereType<DocumentReaderSessionEnded>(), isEmpty);
+    });
+
+    test('cancelling while it waits for the user ends the read', () async {
+      final nfc = _ScriptedNfcProvider(reconnect: [sessionEndedByIos]);
+      final h = makeHarness(
+        config: askToResume,
+        nfc: nfc,
+        present: {DataGroups.dg1, DataGroups.dg2},
+        steps: {
+          'DG2': [_Step.fail(chipSilent)],
+        },
+      );
+      h.container.listen(h.provider, (_, next) {
+        if (next is DocumentReaderSessionEnded) scheduleMicrotask(h.reader.cancel);
+      });
+
+      final result = await h.reader.readDocument(iosNfcMessages: _msg);
+
+      expect(result, isNull);
+      expect(h.state, isA<DocumentReaderCancelled>());
+    });
+
+    test('while iOS turns the new session down it waits for NFC and tries again', () async {
+      final nfc = _ScriptedNfcProvider(connect: [null, nfcBusy, nfcBusy], reconnect: [sessionEndedByIos]);
+      final h = makeHarness(
+        config: askToResume,
+        nfc: nfc,
+        present: {DataGroups.dg1, DataGroups.dg2},
+        steps: {
+          'DG2': [_Step.fail(chipSilent)],
+        },
+      );
+      final history = recordAndResume(h);
+
+      final result = await h.reader.readDocument(iosNfcMessages: _msg);
+
+      expect(result, isNotNull);
+      expect(history.whereType<DocumentReaderReconnecting>().where((s) => s.waitingForNfc), isNotEmpty);
+      // Asked the user once; the refused attempts did not ask again.
+      expect(history.whereType<DocumentReaderSessionEnded>(), hasLength(1));
+      expect(nfc.connectCount, 4);
+    });
+
+    test('iOS turning the first session down waits for NFC without asking the user', () async {
+      final nfc = _ScriptedNfcProvider(connect: [nfcBusy]);
+      final h = makeHarness(nfc: nfc, present: {DataGroups.dg1, DataGroups.dg2});
+      final history = recordAndResume(h);
+
+      final result = await h.reader.readDocument(iosNfcMessages: _msg);
+
+      expect(result, isNotNull);
+      expect(history.whereType<DocumentReaderSessionEnded>(), isEmpty);
+      expect(history.whereType<DocumentReaderReconnecting>().where((s) => s.waitingForNfc), isNotEmpty);
+    });
+  });
+
+  group('retry budget', () {
+    test('a failed attempt that read new bytes does not use up the budget', () async {
+      final tagLost = NfcProviderError('PlatformException(500, Communication error, Tag was lost., null)');
+      final h = makeHarness(
+        present: {DataGroups.dg1, DataGroups.dg2},
+        // More failures than the five attempts, each a bit further in.
+        steps: {'DG2': List.generate(7, (_) => _Step.fail(tagLost))},
+      );
+      var furthest = 0;
+      h.dgr.onRead['DG2'] = () {
+        furthest += 1000;
+        h.dgr.progressReports['DG2'] = [(furthest, 10000)];
+      };
+
+      final result = await h.reader.readDocument(iosNfcMessages: _msg);
+
+      expect(result, isNotNull);
+      expect(h.dgr.calls.where((c) => c == 'DG2'), hasLength(8));
+    });
+
+    test('a chip that stops answering on iOS counts as a lost tag when it fails', () async {
+      final chipSilent = NfcProviderError(
+        'PlatformException(500, Communication error with iso7816 tag, Tag response error / no response, null)',
+      );
+      final h = makeHarness(
+        present: {DataGroups.dg1, DataGroups.dg2},
+        steps: {'DG1': List.generate(5, (_) => _Step.fail(chipSilent))},
+      );
+      final result = await h.reader.readDocument(iosNfcMessages: _msg);
+      expect(result, isNull);
+      expect((h.state as DocumentReaderFailed).error, DocumentReadingError.tagLost);
     });
   });
 }

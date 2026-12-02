@@ -1,4 +1,5 @@
 // Created by Crt Vavros, copyright © 2022 ZeroPass. All rights reserved.
+import 'dart:io' show Platform;
 import 'dart:typed_data';
 
 import 'access_key.dart';
@@ -65,8 +66,11 @@ class MrtdApi {
   // See: Section 4.1 https://www.icao.int/publications/Documents/9303_p10_cons_en.pdf
   static const _defaultSelectP2 = ISO97816_SelectFileP2.returnFCP | ISO97816_SelectFileP2.returnFMD;
   final _log = Logger("mrtd.api");
-  static const int _defaultReadLength =
-      256; // 256 = expect maximum number of bytes. TODO: in production set it to 224 - JMRTD
+  // iOS reads 160 bytes per READ BINARY, as NFCPassportReader does: with 256
+  // the chip stopped answering within a few seconds of reading the photo on an
+  // iPhone 16 Pro, at 160 it gets several KB further between drops.
+  // 256 = expect maximum number of bytes.
+  static final int _defaultReadLength = Platform.isIOS ? 160 : 256;
   int _maxRead = _defaultReadLength;
   static const int _readAheadLength = 8; // Number of bytes to read at the start of file to determine file length.
   Future<void> Function()? _reinitSession;

@@ -25,7 +25,14 @@ enum _AuthMethod { none, bac, pace }
 class DocumentReaderConfig {
   final Set<DataGroups> readIfAvailable;
 
-  const DocumentReaderConfig({required this.readIfAvailable});
+  /// iOS: when iOS ends the NFC session during a read, wait in
+  /// [DocumentReaderSessionEnded] until the app calls
+  /// [DocumentReader.resumeAfterSessionEnded] (for a "continue" button),
+  /// instead of opening a new session right away. Off by default, so an app
+  /// without that button never waits.
+  final bool askToResumeAfterSessionEnded;
+
+  const DocumentReaderConfig({required this.readIfAvailable, this.askToResumeAfterSessionEnded = false});
 
   bool shouldRead(DataGroups g) => readIfAvailable.contains(g);
 }
@@ -37,6 +44,13 @@ class DocumentReader<DocType extends DocumentData> extends Notifier<DocumentRead
   final NfcProvider nfc;
 
   bool _isCancelled = false;
+
+  /// Furthest byte reached in the data group being read, and a counter that
+  /// goes up whenever a read gets past it. A retry that read new bytes does
+  /// not count against the retry budget: the read resumes where it stopped,
+  /// so a document can be finished across several dropped connections.
+  int _furthestBytesRead = 0;
+  int _progressMarker = 0;
   List<String> _log = [];
   List<String> _sensitiveLog = [];
   IosNfcMessageMapper? _iosNfcMessageMapper;
@@ -95,8 +109,23 @@ class DocumentReader<DocType extends DocumentData> extends Notifier<DocumentRead
     state = DocumentReaderPending();
   }
 
+  /// Whether the reader takes the iOS paths. Tests run on the host and set
+  /// this to cover them.
+  @visibleForTesting
+  static bool Function() isIOS = () => Platform.isIOS;
+
+  /// iOS: after [DocumentReaderSessionEnded], carries on with a new NFC
+  /// session where the read stopped. Called when the user taps to continue.
+  void resumeAfterSessionEnded() {
+    final resume = _resumeAfterSessionEnded;
+    if (resume != null && !resume.isCompleted) resume.complete();
+  }
+
+  Completer<void>? _resumeAfterSessionEnded;
+
   Future<void> cancel() async {
     _isCancelled = true;
+    resumeAfterSessionEnded();
     // Aborts an in-flight poll/transceive immediately instead of leaving the
     // cancel flag to be noticed only at the next _reconnectionLoop iteration
     // boundary - without this, cancelling while nfc.connect() is blocked
@@ -237,11 +266,18 @@ class DocumentReader<DocType extends DocumentData> extends Notifier<DocumentRead
 
       // First, read the bytes from the chip
       try {
+        _furthestBytesRead = 0;
         await _reconnectionLoop(
           authMethod: method,
           whenConnected: () async {
             bytes = await read(
-              onProgress: (bytesRead, total) => _setChunkProgress(stateAt((bytesRead / total).clamp(0.0, 1.0))),
+              onProgress: (bytesRead, total) {
+                if (bytesRead > _furthestBytesRead) {
+                  _furthestBytesRead = bytesRead;
+                  _progressMarker++;
+                }
+                _setChunkProgress(stateAt((bytesRead / total).clamp(0.0, 1.0)));
+              },
             );
             final hexData = bytes!.hex();
             if (hexData.isNotEmpty) {
@@ -398,18 +434,57 @@ class DocumentReader<DocType extends DocumentData> extends Notifier<DocumentRead
     await _setState(DocumentReaderCancelled());
   }
 
+  /// Only the user closing the NFC sheet is a cancel. iOS ending the session
+  /// itself ("Session invalidated unexpectedly", e.g. after the chip stopped
+  /// answering) is a lost connection that a new session can recover from.
   bool _isCancelException(Exception e) {
-    return e.toString().toLowerCase().contains('session invalidated');
+    final text = e.toString().toLowerCase();
+    return text.contains('sessioncanceled') || text.contains('invalidated by user');
   }
 
-  Future<void> _retryConnection() async {
+  /// iOS refuses a new reader session for a moment after the previous one
+  /// ended ("System resource unavailable", NFCError 203).
+  static bool _isNfcBusy(Object e) => e.toString().toLowerCase().contains('system resource unavailable');
+
+  /// While iOS turns down new sessions: how often to try again, and for how
+  /// long before asking the user again. iOS gives no way to know when NFC is
+  /// free again; a refused attempt shows nothing on screen.
+  static const _iosNfcBusyRetryInterval = Duration(seconds: 1);
+  static const _iosNfcBusyMaxWait = Duration(seconds: 30);
+
+  /// How long the open session keeps looking for the document after the
+  /// connection dropped, with the NFC sheet still on screen. Long enough to
+  /// lift the phone and put it back.
+  static const _iosRestartPollingTimeout = Duration(seconds: 10);
+
+  Future<void> _retryConnection(Object cause) async {
     dataGroupReader.reset();
-    if (Platform.isIOS) {
+    if (isIOS()) {
       if (nfc.isConnected()) {
-        await nfc.reconnect().timeout(Duration(seconds: 2));
-      } else {
-        await nfc.connect().timeout(Duration(seconds: 10));
+        try {
+          // The session is still there, only the tag is gone: look for it
+          // again in the same session, so the NFC sheet stays on screen. If
+          // iOS ended the session, this fails right away instead.
+          await nfc.reconnect().timeout(_iosRestartPollingTimeout);
+          return;
+        } catch (e) {
+          // The user closed the sheet: a cancel, not a reason to ask again.
+          if (e is Exception && _isCancelException(e)) rethrow;
+          // The session ended under us, or polling did not find the tag in
+          // time. Do not restart polling again on top of a pending one.
+          _addLog('Restart polling failed: $e');
+        }
       }
+      await nfc.forceCleanup();
+      // iOS ended the session, so its sheet is gone. If the app wants to, ask
+      // the user to carry on rather than opening a new sheet out of the blue -
+      // except when iOS only turned down the last attempt: then the user
+      // already asked for it.
+      if (config.askToResumeAfterSessionEnded && !_isNfcBusy(cause)) {
+        await _waitForUserToResume();
+        if (_isCancelled) return;
+      }
+      await _startNewIosSession();
     } else {
       // On Android, always force-finish the plugin session before re-polling.
       // After a TagLostException the Dart timeout may cancel poll() while the
@@ -420,11 +495,58 @@ class DocumentReader<DocType extends DocumentData> extends Notifier<DocumentRead
     }
   }
 
+  Future<void> _waitForUserToResume() async {
+    final resume = _resumeAfterSessionEnded = Completer<void>();
+    await _setState(DocumentReaderSessionEnded(_stepOf(state)));
+    _addLog('NFC session ended by iOS; waiting for the user to continue');
+    await resume.future;
+    _resumeAfterSessionEnded = null;
+  }
+
+  /// Opens a new NFC session. While iOS turns it down ("System resource
+  /// unavailable"), shows that the reader waits for NFC and tries again every
+  /// second, for at most [_iosNfcBusyMaxWait].
+  Future<void> _startNewIosSession() async {
+    final giveUpAt = DateTime.now().add(_iosNfcBusyMaxWait);
+    await _setReconnecting();
+    while (true) {
+      if (_isCancelled) return;
+      try {
+        final message = _iosNfcMessageMapper?.call(state);
+        if (message != null) {
+          await nfc.connect(iosAlertMessage: message).timeout(const Duration(seconds: 15));
+        } else {
+          await nfc.connect().timeout(const Duration(seconds: 15));
+        }
+        await _setReconnecting();
+        return;
+      } catch (e) {
+        if (!_isNfcBusy(e) || DateTime.now().isAfter(giveUpAt)) rethrow;
+        final current = state;
+        if (current is! DocumentReaderReconnecting || !current.waitingForNfc) {
+          await _setReconnecting(waitingForNfc: true);
+        }
+        await Future.delayed(_iosNfcBusyRetryInterval);
+      }
+    }
+  }
+
+  /// The step the read is on, through any reconnecting or session-ended state.
+  static DocumentReaderState _stepOf(DocumentReaderState s) => switch (s) {
+    DocumentReaderReconnecting(:final previousState) => previousState,
+    DocumentReaderSessionEnded(:final previousState) => previousState,
+    _ => s,
+  };
+
   Future<void> _reconnectionLoop({
     required _AuthMethod authMethod,
     required Function whenConnected,
     int numAttempts = 5,
   }) async {
+    // Upper bound on all attempts, including those that made progress, so a
+    // chip that keeps dropping out still ends in a failure eventually.
+    const maxAttemptsWithProgress = 25;
+    var total = 0;
     for (int i = 1; i <= numAttempts; ++i) {
       if (!ref.mounted) {
         return;
@@ -432,6 +554,8 @@ class DocumentReader<DocType extends DocumentData> extends Notifier<DocumentRead
       if (_isCancelled) {
         return await _setToCancelState();
       }
+      total++;
+      final progressBefore = _progressMarker;
       try {
         await whenConnected();
         if (state case DocumentReaderReconnecting(:final previousState)) {
@@ -445,19 +569,27 @@ class DocumentReader<DocType extends DocumentData> extends Notifier<DocumentRead
         if (_isCancelled || _isCancelException(e)) {
           return await _setToCancelState();
         }
-        if (i >= numAttempts) {
+        if (_progressMarker > progressBefore && total < maxAttemptsWithProgress) {
+          // This attempt read new data before it failed: it does not use up
+          // the budget.
+          _addLog('Attempt $i read up to byte $_furthestBytesRead before failing; not counted');
+          i--;
+        } else if (i >= numAttempts) {
           _addLog('Rethrow on attempt $i');
           rethrow;
         }
         // Surface the connection loss to the UI immediately, rather than only
         // after every retry has been exhausted - a silent retry loop looks
         // identical to a healthy read in progress, so the user has no signal
-        // to reposition the document until it's too late to matter.
-        await _setReconnecting();
-        await Future.delayed(const Duration(milliseconds: 300));
-        _addLog('Retry $i (Reason: $e)');
+        // to reposition the document until it's too late to matter. When iOS
+        // turned the session down, say that it waits for NFC instead.
+        await _setReconnecting(waitingForNfc: _isNfcBusy(e));
+        // iOS turns down new sessions for a moment after one ended; retrying
+        // at once only uses up the attempts (all five within about a second).
+        await Future.delayed(_isNfcBusy(e) ? _iosNfcBusyRetryInterval : const Duration(milliseconds: 300));
+        _addLog('Retry $total (Reason: $e)');
         try {
-          await _retryConnection();
+          await _retryConnection(e);
         } catch (e2) {
           // _retryConnection() re-polls for the tag, which on iOS/Android
           // shows the NFC prompt again. If the user (or the OS) cancels
@@ -467,6 +599,11 @@ class DocumentReader<DocType extends DocumentData> extends Notifier<DocumentRead
           _addLog('Retry connection failed: $e2');
           if (_isCancelled || (e2 is Exception && _isCancelException(e2))) {
             return await _setToCancelState();
+          }
+          if (_isNfcBusy(e2) && total < maxAttemptsWithProgress) {
+            // iOS has not released NFC yet: not the document's fault, so it
+            // does not use up the budget. The cap still ends it eventually.
+            i--;
           }
           // Reconnect didn't succeed for a non-cancel reason; there is no
           // live connection to re-authenticate against yet, so move on to
@@ -494,10 +631,8 @@ class DocumentReader<DocType extends DocumentData> extends Notifier<DocumentRead
   /// (e.g. tag lost), without losing track of the step the read was actually
   /// on - unwraps an already-reconnecting state instead of nesting, so
   /// repeated retries within the same step don't pile up wrapper layers.
-  Future<void> _setReconnecting() async {
-    final current = state;
-    final previousState = current is DocumentReaderReconnecting ? current.previousState : current;
-    await _setState(DocumentReaderReconnecting(previousState));
+  Future<void> _setReconnecting({bool waitingForNfc = false}) async {
+    await _setState(DocumentReaderReconnecting(_stepOf(state), waitingForNfc: waitingForNfc));
   }
 
   Future<void> _setState(DocumentReaderState s) async {
@@ -560,7 +695,7 @@ class DocumentReader<DocType extends DocumentData> extends Notifier<DocumentRead
     if (state is! DocumentReaderNfcUnavailable) {
       if (nfc.isConnected()) {
         await nfc.disconnect();
-      } else if (!Platform.isIOS) {
+      } else if (!isIOS()) {
         // Android: start every readout from a known reader-mode state.
         // disconnect() only calls FlutterNfcKit.finish() when a tag was actually
         // acquired, so a poll cancelled or abandoned before that leaves the
@@ -660,7 +795,20 @@ class DocumentReaderSuccess extends DocumentReaderState {}
 /// indicators can keep showing it - only the tip/message shown to the user
 /// needs to change, e.g. to ask them to reposition the document.
 class DocumentReaderReconnecting extends DocumentReaderState {
-  DocumentReaderReconnecting(this.previousState);
+  DocumentReaderReconnecting(this.previousState, {this.waitingForNfc = false});
+  final DocumentReaderState previousState;
+
+  /// iOS only: the reader wants a new NFC session, but iOS keeps turning it
+  /// down for now ("System resource unavailable"). The reader tries again in
+  /// the background; no NFC sheet is on screen meanwhile.
+  final bool waitingForNfc;
+}
+
+/// iOS only: iOS ended the NFC session during the read, so its sheet is gone.
+/// The read keeps its progress ([previousState] is the step it was on) and
+/// waits for [DocumentReader.resumeAfterSessionEnded] to open a new session.
+class DocumentReaderSessionEnded extends DocumentReaderState {
+  DocumentReaderSessionEnded(this.previousState);
   final DocumentReaderState previousState;
 }
 
@@ -707,6 +855,7 @@ double progressForState(DocumentReaderState state) {
       _dataGroupsStart + (_dataGroupsEnd - _dataGroupsStart) * (shareBefore + progress * share),
     DocumentReaderReadingSOD() => 0.9,
     DocumentReaderReconnecting(:final previousState) => progressForState(previousState),
+    DocumentReaderSessionEnded(:final previousState) => progressForState(previousState),
     DocumentReaderActiveAuthentication() => 0.95,
     DocumentReaderSuccess() => 1.0,
     _ => throw Exception('unexpected state: $state'),
