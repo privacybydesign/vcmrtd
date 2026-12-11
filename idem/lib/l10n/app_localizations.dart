@@ -2009,25 +2009,25 @@ abstract class AppLocalizations {
   /// No description provided for @scanInstructionTitle.
   ///
   /// In en, this message translates to:
-  /// **'{docType, select, identityCard{Turn your ID card over} residencePermit{Turn your residence permit over} drivingLicence{Use the front of your driving licence} other{Place your document in the frame}}'**
+  /// **'{docType, select, passport{Open your passport at the page with your photo} identityCard{Turn your ID card over} residencePermit{Turn your residence permit over} drivingLicence{Use the front of your driving licence} other{Place your document in the frame}}'**
   String scanInstructionTitle(String docType);
 
   /// No description provided for @scanInstructionBody.
   ///
   /// In en, this message translates to:
-  /// **'{docType, select, identityCard{The camera reads the three lines of letters, numbers and < signs on the back. Lay the card flat and make sure the whole back is in view.} residencePermit{The camera reads the three lines of letters, numbers and < signs on the back. Lay the card flat and make sure the whole back is in view.} drivingLicence{The camera reads the line of letters, numbers and < signs at the bottom of the front. Lay the licence flat and make sure the whole front is in view.} other{The camera reads the lines of letters, numbers and < signs at the bottom. Lay the document flat and make sure all of it is in view.}}'**
+  /// **'{docType, select, passport{The camera reads the two lines of letters, numbers and < signs at the bottom of that page. Lay the passport open and flat and make sure the whole page is in view.} identityCard{The camera reads the three lines of letters, numbers and < signs on the back. Lay the card flat and make sure the whole back is in view.} residencePermit{The camera reads the three lines of letters, numbers and < signs on the back. Lay the card flat and make sure the whole back is in view.} drivingLicence{The camera reads the line of letters, numbers and < signs at the bottom of the front. Lay the licence flat and make sure the whole front is in view.} other{The camera reads the lines of letters, numbers and < signs at the bottom. Lay the document flat and make sure all of it is in view.}}'**
   String scanInstructionBody(String docType);
 
   /// No description provided for @scanInstructionTip.
   ///
   /// In en, this message translates to:
-  /// **'Keep the card out of direct lamplight, so it reflects less.'**
-  String get scanInstructionTip;
+  /// **'{docType, select, passport{Keep the passport out of direct lamplight, so it reflects less.} other{Keep the card out of direct lamplight, so it reflects less.}}'**
+  String scanInstructionTip(String docType);
 
   /// No description provided for @scanInstructionImage.
   ///
   /// In en, this message translates to:
-  /// **'{docType, select, identityCard{The back of an ID card. The three lines at the bottom are highlighted.} residencePermit{The back of a residence permit. The three lines at the bottom are highlighted.} drivingLicence{The front of a driving licence, with the photo. The line at the bottom is highlighted.} other{A document. The lines at the bottom are highlighted.}}'**
+  /// **'{docType, select, passport{An open passport at the page with the photo, with the photo on the left. The two lines at the bottom are highlighted.} identityCard{The back of an ID card. The three lines at the bottom are highlighted.} residencePermit{The back of a residence permit. The three lines at the bottom are highlighted.} drivingLicence{The front of a driving licence, with the photo. The line at the bottom is highlighted.} other{A document. The lines at the bottom are highlighted.}}'**
   String scanInstructionImage(String docType);
 
   /// No description provided for @scanInstructionStart.

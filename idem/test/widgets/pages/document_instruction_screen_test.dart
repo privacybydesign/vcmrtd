@@ -58,6 +58,31 @@ void main() {
       });
     }
 
+    testWidgets('passport: open at the photo page, with its two lines', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(_app(DocumentType.passport));
+
+      expect(find.text('Scan passport'), findsOneWidget);
+      expect(find.text('Open your passport at the page with your photo'), findsOneWidget);
+      expect(
+        find.text(
+          'The camera reads the two lines of letters, numbers and < signs at the bottom of that page. Lay the '
+          'passport open and flat and make sure the whole page is in view.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Keep the passport out of direct lamplight, so it reflects less.'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          'An open passport at the page with the photo, with the photo on the left. The two lines at the bottom are '
+          'highlighted.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('card'), findsNothing);
+      semantics.dispose();
+    });
+
     testWidgets('drivingLicence: the front, with its one line, and nothing about the back', (tester) async {
       final semantics = tester.ensureSemantics();
       await tester.pumpWidget(_app(DocumentType.drivingLicence));
@@ -92,6 +117,15 @@ void main() {
       expect(find.text('Gebruik de voorkant van je rijbewijs'), findsOneWidget);
       expect(find.textContaining('de hele voorkant in beeld'), findsOneWidget);
       expect(find.textContaining('achterkant'), findsNothing);
+
+      await tester.pumpWidget(_app(DocumentType.passport, locale: const Locale('nl')));
+
+      expect(find.text('Open je paspoort op de pagina met je pasfoto'), findsOneWidget);
+      expect(find.textContaining('de hele pagina in beeld'), findsOneWidget);
+      expect(
+        find.text('Houd het paspoort uit het directe licht van een lamp, dan weerkaatst het minder.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Start opens the camera and back leaves', (tester) async {

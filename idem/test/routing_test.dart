@@ -452,7 +452,7 @@ void main() {
       expect(find.text('fake route scanner ${DocumentType.identityCard.name}'), findsOneWidget);
     });
 
-    for (final type in [DocumentType.identityCard, DocumentType.residencePermit, DocumentType.drivingLicence]) {
+    for (final type in DocumentType.values) {
       testWidgets('a chosen ${type.name} shows which side to scan first; Start opens the camera, and back on each '
           'returns to the one before', (tester) async {
         final router = createRouter(scannerBuilder: _scannerBuilder());
@@ -481,20 +481,6 @@ void main() {
         expect(find.byType(ChooseDocumentScreen), findsOneWidget);
       });
     }
-
-    testWidgets('a chosen passport opens the camera straight away', (tester) async {
-      final router = createRouter(scannerBuilder: _scannerBuilder());
-      addTearDown(router.dispose);
-
-      await tester.pumpWidget(_routerApp(router));
-      router.go('/choose_document');
-      await tester.pumpAndSettle();
-      tester.widget<ChooseDocumentScreen>(find.byType(ChooseDocumentScreen)).onAddNew(DocumentType.passport);
-      await tester.pumpAndSettle();
-
-      expect(find.byType(DocumentInstructionScreen), findsNothing);
-      expect(tester.widget<ScannerWrapper>(find.byType(ScannerWrapper)).documentType, DocumentType.passport);
-    });
 
     testWidgets('settings callback navigates to the settings screen and back', (tester) async {
       final router = createRouter(scannerBuilder: _scannerBuilder());
@@ -1620,7 +1606,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ChooseDocumentScreen), findsNothing);
-      // A card shows which side to scan first.
+      // First which side to scan.
       final instructions = tester.widget<DocumentInstructionScreen>(find.byType(DocumentInstructionScreen));
       expect(instructions.documentType, DocumentType.identityCard);
       await tester.tap(find.text('Start'));

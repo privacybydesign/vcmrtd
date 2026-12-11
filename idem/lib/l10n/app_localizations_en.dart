@@ -1260,6 +1260,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String scanInstructionTitle(String docType) {
     String _temp0 = intl.Intl.selectLogic(docType, {
+      'passport': 'Open your passport at the page with your photo',
       'identityCard': 'Turn your ID card over',
       'residencePermit': 'Turn your residence permit over',
       'drivingLicence': 'Use the front of your driving licence',
@@ -1271,6 +1272,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String scanInstructionBody(String docType) {
     String _temp0 = intl.Intl.selectLogic(docType, {
+      'passport':
+          'The camera reads the two lines of letters, numbers and < signs at the bottom of that page. Lay the passport open and flat and make sure the whole page is in view.',
       'identityCard':
           'The camera reads the three lines of letters, numbers and < signs on the back. Lay the card flat and make sure the whole back is in view.',
       'residencePermit':
@@ -1284,11 +1287,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get scanInstructionTip => 'Keep the card out of direct lamplight, so it reflects less.';
+  String scanInstructionTip(String docType) {
+    String _temp0 = intl.Intl.selectLogic(docType, {
+      'passport': 'Keep the passport out of direct lamplight, so it reflects less.',
+      'other': 'Keep the card out of direct lamplight, so it reflects less.',
+    });
+    return '$_temp0';
+  }
 
   @override
   String scanInstructionImage(String docType) {
     String _temp0 = intl.Intl.selectLogic(docType, {
+      'passport':
+          'An open passport at the page with the photo, with the photo on the left. The two lines at the bottom are highlighted.',
       'identityCard': 'The back of an ID card. The three lines at the bottom are highlighted.',
       'residencePermit': 'The back of a residence permit. The three lines at the bottom are highlighted.',
       'drivingLicence': 'The front of a driving licence, with the photo. The line at the bottom is highlighted.',

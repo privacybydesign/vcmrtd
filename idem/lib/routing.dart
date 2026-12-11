@@ -561,15 +561,12 @@ void _startDocument(BuildContext context, DocumentType type, {bool replace = fal
     return;
   }
 
+  // First the screen that shows which side the camera reads; its Start opens
+  // the camera.
   final params = MrzReaderRouteParams(documentType: type);
-  final location = Uri(path: _scanStartPath(type), queryParameters: params.toQueryParams()).toString();
+  final location = Uri(path: _scanInstructionsPath, queryParameters: params.toQueryParams()).toString();
   replace ? context.go(location) : context.push(location);
 }
-
-/// Where scanning [type] starts: for a card, the screen that shows which side
-/// the camera reads (see [DocumentInstructionScreen]), whose Start opens the
-/// camera; a passport opens the camera straight away.
-String _scanStartPath(DocumentType type) => type == DocumentType.passport ? _mrzReaderPath : _scanInstructionsPath;
 
 /// The saved documents [info]'s session can reuse, newest first.
 List<WalletCard> _reusableDocuments(ProofingSessionInfo? info, List<WalletCard> wallet) {
