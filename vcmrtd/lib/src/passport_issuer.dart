@@ -38,6 +38,14 @@ class StartValidationResult {
   StartValidationResult({required this.nonceAndSessionId, this.faceVerification});
 }
 
+/// The OpenID4VCI offer for age mdocs that the age verification endpoint returns.
+class AgeVerificationOffer {
+  final String openIdCredentialOfferUri;
+  final String avVciUri;
+
+  AgeVerificationOffer({required this.openIdCredentialOfferUri, required this.avVciUri});
+}
+
 /// Interface for passport issuance http requests so they can be mocked/spied in the integration tests
 abstract class PassportIssuer {
   /// Starts a session at the passport issuer server, which will return a nonce and
@@ -48,6 +56,10 @@ abstract class PassportIssuer {
   /// Initiates the issuance session at the irma server and returns a session pointer,
   /// which the app will use to start the normal issuance session flow.
   Future<IrmaSessionPointer> startIrmaIssuanceSession(RawDocumentData documentDataResult, DocumentType docType);
+
+  /// Sends an ICAO 9303 document scan (passport, ID card) to the age verification endpoint
+  /// and returns the offer for age mdocs.
+  Future<AgeVerificationOffer> startAgeVerification(RawDocumentData documentDataResult);
 
   /// Only verifies the passport scanning result without starting an irma issuance session
   Future<VerificationResponse> verifyPassport(RawDocumentData passportDataResult);
@@ -184,6 +196,27 @@ class DefaultPassportIssuer implements PassportIssuer {
     final sessionPtr = sessionResponseBody['sessionPtr'];
 
     return IrmaSessionPointer.fromJson(sessionPtr);
+  }
+
+  @override
+  Future<AgeVerificationOffer> startAgeVerification(RawDocumentData documentDataResult) async {
+    final response = await http.post(
+      Uri.parse('$hostName/api/age-verification'),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode(documentDataResult.toJson()),
+    );
+    if (response.statusCode != 200) {
+      throw Exception('Age verification failed: ${response.statusCode} ${response.body}');
+    }
+
+    final body = json.decode(response.body);
+    if (body case {
+      'openid_credential_offer_uri': final String openIdUri,
+      'av_vci_uri': final String avVciUri,
+    } when openIdUri.isNotEmpty && Uri.tryParse(avVciUri)?.scheme == 'av-vci') {
+      return AgeVerificationOffer(openIdCredentialOfferUri: openIdUri, avVciUri: avVciUri);
+    }
+    throw Exception('Age verification returned no valid offer');
   }
 
   @override
