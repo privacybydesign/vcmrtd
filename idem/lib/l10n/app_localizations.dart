@@ -1979,7 +1979,7 @@ abstract class AppLocalizations {
   /// No description provided for @scanSheetTitle.
   ///
   /// In en, this message translates to:
-  /// **'{docType, select, passport{Place the photo page in the frame} identityCard{Place the back of your ID card in the frame} residencePermit{Place the back of your residence permit in the frame} drivingLicence{Place the back of your driving licence in the frame} other{Place your document in the frame}}'**
+  /// **'{docType, select, passport{Place the photo page in the frame} identityCard{Place the back of your ID card in the frame} residencePermit{Place the back of your residence permit in the frame} drivingLicence{Place the front of your driving licence in the frame} other{Place your document in the frame}}'**
   String scanSheetTitle(String docType);
 
   /// No description provided for @scanSheetTip.
@@ -2033,7 +2033,7 @@ abstract class AppLocalizations {
   /// No description provided for @manualLicenceIntro.
   ///
   /// In en, this message translates to:
-  /// **'It’s the single line of {length} characters on the back. It unlocks the chip.'**
+  /// **'It’s the single line of {length} characters at the bottom of the front. It unlocks the chip.'**
   String manualLicenceIntro(int length);
 
   /// No description provided for @manualDocumentTitle.

@@ -1235,7 +1235,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'passport': 'Leg de fotopagina in het kader',
       'identityCard': 'Leg de achterkant van je identiteitskaart in het kader',
       'residencePermit': 'Leg de achterkant van je verblijfsvergunning in het kader',
-      'drivingLicence': 'Leg de achterkant van je rijbewijs in het kader',
+      'drivingLicence': 'Leg de voorkant van je rijbewijs in het kader',
       'other': 'Leg je document in het kader',
     });
     return '$_temp0';
@@ -1280,7 +1280,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String manualLicenceIntro(int length) {
-    return 'Het is de enkele regel van $length tekens op de achterkant. Daarmee wordt de chip ontgrendeld.';
+    return 'Het is de enkele regel van $length tekens onderaan de voorkant. Daarmee wordt de chip ontgrendeld.';
   }
 
   @override

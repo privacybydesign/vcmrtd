@@ -783,7 +783,7 @@
   "nfcChecklistGenuineDone": "Chip read securely",
   "nfcChecklistGenuineActive": "Reading the chip securely",
   "scanClose": "Close",
-  "scanSheetTitle": "{docType, select, passport{Place the photo page in the frame} identityCard{Place the back of your ID card in the frame} residencePermit{Place the back of your residence permit in the frame} drivingLicence{Place the back of your driving licence in the frame} other{Place your document in the frame}}",
+  "scanSheetTitle": "{docType, select, passport{Place the photo page in the frame} identityCard{Place the back of your ID card in the frame} residencePermit{Place the back of your residence permit in the frame} drivingLicence{Place the front of your driving licence in the frame} other{Place your document in the frame}}",
   "@scanSheetTitle": {
     "placeholders": {
       "docType": {
@@ -806,7 +806,7 @@
   "manualTopBarTitle": "Enter details",
   "manualContinue": "Continue",
   "manualLicenceTitle": "Type the code from your driving licence",
-  "manualLicenceIntro": "It’s the single line of {length} characters on the back. It unlocks the chip.",
+  "manualLicenceIntro": "It’s the single line of {length} characters at the bottom of the front. It unlocks the chip.",
   "@manualLicenceIntro": {
     "placeholders": {
       "length": {
