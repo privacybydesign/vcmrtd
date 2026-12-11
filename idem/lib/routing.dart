@@ -12,6 +12,7 @@ import 'package:idem/providers/liveness_mode_provider.dart';
 import 'package:idem/utils/document_dates.dart';
 import 'package:idem/services/flow_step_plan.dart';
 import 'package:idem/widgets/pages/data_screen_widgets/submit_to_proofing_session.dart';
+import 'package:idem/widgets/pages/document_instruction_screen.dart';
 import 'package:idem/widgets/pages/document_photo_screen.dart';
 import 'package:idem/widgets/pages/document_selection_screen.dart';
 import 'package:idem/widgets/pages/face_verification_entry_screen.dart';
@@ -71,6 +72,7 @@ void _pushFaceVerificationAfterChipRead(
 
 /// Where every flow starts, and where leaving one ends up.
 const selectDocTypePath = '/select_doc_type';
+const _scanInstructionsPath = '/scan_instructions';
 const _mrzReaderPath = '/mrz_reader';
 const _manualEntryPath = '/manual_entry';
 const _nfcReadingPath = '/nfc_reading';
@@ -289,8 +291,9 @@ Future<Uint8List?> _preparedOrNull(Future<Uint8List> photo) async {
 
 /// The document_photo step, right after the MRZ scan that took [mrzSide]:
 /// the photo screen opens on its review - the user always sees what is sent.
-/// A passport's MRZ is on its photo page, so that is the whole photo; a
-/// card's (ID card, driving licence) is on its back, so the front follows.
+/// A passport's MRZ is on its photo page and a driving licence's on its
+/// front, so the back follows; an ID card's or residence permit's is on its
+/// back, so the front follows.
 void _documentPhotoFromScan(BuildContext context, Uint8List mrzSide, ScannedMRZ scannedMrz, DocumentType documentType) {
   context.push(
     _documentPhotoPath,
@@ -558,10 +561,11 @@ void _startDocument(BuildContext context, DocumentType type, {bool replace = fal
     return;
   }
 
+  // First the screen that shows which side the camera reads; its Start opens
+  // the camera.
   final params = MrzReaderRouteParams(documentType: type);
-  replace
-      ? context.go(Uri(path: _mrzReaderPath, queryParameters: params.toQueryParams()).toString())
-      : context.pushMrzReaderScreen(params);
+  final location = Uri(path: _scanInstructionsPath, queryParameters: params.toQueryParams()).toString();
+  replace ? context.go(location) : context.push(location);
 }
 
 /// The saved documents [info]'s session can reuse, newest first.
@@ -1087,6 +1091,20 @@ GoRouter createRouter({
             );
           },
         ),
+      ),
+      GoRoute(
+        path: _scanInstructionsPath,
+        builder: (context, state) {
+          final params = MrzReaderRouteParams.fromQueryParams(state.uri.queryParameters);
+          final plan = _activePlan(context);
+          return DocumentInstructionScreen(
+            documentType: params.documentType,
+            onStart: () => context.pushMrzReaderScreen(params),
+            onBack: () => _popOrRestart(context),
+            stepNumber: plan.documentCaptureStepNumber ?? FlowStepPlan.defaultDocumentCaptureStep,
+            totalSteps: plan.totalSteps,
+          );
+        },
       ),
       GoRoute(
         path: _mrzReaderPath,

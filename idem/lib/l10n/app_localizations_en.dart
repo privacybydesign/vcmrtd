@@ -1228,7 +1228,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'passport': 'Place the photo page in the frame',
       'identityCard': 'Place the back of your ID card in the frame',
       'residencePermit': 'Place the back of your residence permit in the frame',
-      'drivingLicence': 'Place the back of your driving licence in the frame',
+      'drivingLicence': 'Place the front of your driving licence in the frame',
       'other': 'Place your document in the frame',
     });
     return '$_temp0';
@@ -1258,6 +1258,60 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scanEnterDetailsManually => 'Enter details manually';
 
   @override
+  String scanInstructionTitle(String docType) {
+    String _temp0 = intl.Intl.selectLogic(docType, {
+      'passport': 'Open your passport at the page with your photo',
+      'identityCard': 'Turn your ID card over',
+      'residencePermit': 'Turn your residence permit over',
+      'drivingLicence': 'Use the front of your driving licence',
+      'other': 'Place your document in the frame',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String scanInstructionBody(String docType) {
+    String _temp0 = intl.Intl.selectLogic(docType, {
+      'passport':
+          'The camera reads the two lines of letters, numbers and < signs at the bottom of that page. Lay the passport open and flat and make sure the whole page is in view.',
+      'identityCard':
+          'The camera reads the three lines of letters, numbers and < signs on the back. Lay the card flat and make sure the whole back is in view.',
+      'residencePermit':
+          'The camera reads the three lines of letters, numbers and < signs on the back. Lay the card flat and make sure the whole back is in view.',
+      'drivingLicence':
+          'The camera reads the line of letters, numbers and < signs at the bottom of the front. Lay the licence flat and make sure the whole front is in view.',
+      'other':
+          'The camera reads the lines of letters, numbers and < signs at the bottom. Lay the document flat and make sure all of it is in view.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String scanInstructionTip(String docType) {
+    String _temp0 = intl.Intl.selectLogic(docType, {
+      'passport': 'Keep the passport out of direct lamplight, so it reflects less.',
+      'other': 'Keep the card out of direct lamplight, so it reflects less.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String scanInstructionImage(String docType) {
+    String _temp0 = intl.Intl.selectLogic(docType, {
+      'passport':
+          'An open passport at the page with the photo, with the photo on the left. The two lines at the bottom are highlighted.',
+      'identityCard': 'The back of an ID card. The three lines at the bottom are highlighted.',
+      'residencePermit': 'The back of a residence permit. The three lines at the bottom are highlighted.',
+      'drivingLicence': 'The front of a driving licence, with the photo. The line at the bottom is highlighted.',
+      'other': 'A document. The lines at the bottom are highlighted.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get scanInstructionStart => 'Start';
+
+  @override
   String get manualBack => 'Back';
 
   @override
@@ -1271,7 +1325,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String manualLicenceIntro(int length) {
-    return 'It’s the single line of $length characters on the back. It unlocks the chip.';
+    return 'It’s the single line of $length characters at the bottom of the front. It unlocks the chip.';
   }
 
   @override

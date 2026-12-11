@@ -1235,7 +1235,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'passport': 'Leg de fotopagina in het kader',
       'identityCard': 'Leg de achterkant van je identiteitskaart in het kader',
       'residencePermit': 'Leg de achterkant van je verblijfsvergunning in het kader',
-      'drivingLicence': 'Leg de achterkant van je rijbewijs in het kader',
+      'drivingLicence': 'Leg de voorkant van je rijbewijs in het kader',
       'other': 'Leg je document in het kader',
     });
     return '$_temp0';
@@ -1267,6 +1267,60 @@ class AppLocalizationsNl extends AppLocalizations {
   String get scanEnterDetailsManually => 'Gegevens handmatig invoeren';
 
   @override
+  String scanInstructionTitle(String docType) {
+    String _temp0 = intl.Intl.selectLogic(docType, {
+      'passport': 'Open je paspoort op de pagina met je pasfoto',
+      'identityCard': 'Draai je identiteitskaart om',
+      'residencePermit': 'Draai je verblijfsvergunning om',
+      'drivingLicence': 'Gebruik de voorkant van je rijbewijs',
+      'other': 'Leg je document in het kader',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String scanInstructionBody(String docType) {
+    String _temp0 = intl.Intl.selectLogic(docType, {
+      'passport':
+          'De camera leest de twee regels met letters, cijfers en <-tekens onderaan die pagina. Leg het paspoort open en plat neer en zorg dat de hele pagina in beeld is.',
+      'identityCard':
+          'De camera leest de drie regels met letters, cijfers en <-tekens op de achterkant. Leg de kaart plat neer en zorg dat de hele achterkant in beeld is.',
+      'residencePermit':
+          'De camera leest de drie regels met letters, cijfers en <-tekens op de achterkant. Leg de kaart plat neer en zorg dat de hele achterkant in beeld is.',
+      'drivingLicence':
+          'De camera leest de regel met letters, cijfers en <-tekens onderaan de voorkant. Leg het rijbewijs plat neer en zorg dat de hele voorkant in beeld is.',
+      'other':
+          'De camera leest de regels met letters, cijfers en <-tekens onderaan. Leg het document plat neer en zorg dat het helemaal in beeld is.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String scanInstructionTip(String docType) {
+    String _temp0 = intl.Intl.selectLogic(docType, {
+      'passport': 'Houd het paspoort uit het directe licht van een lamp, dan weerkaatst het minder.',
+      'other': 'Houd de kaart uit het directe licht van een lamp, dan weerkaatst hij minder.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String scanInstructionImage(String docType) {
+    String _temp0 = intl.Intl.selectLogic(docType, {
+      'passport':
+          'Een opengeslagen paspoort op de pagina met de pasfoto, met de foto links. De twee regels onderaan zijn gemarkeerd.',
+      'identityCard': 'De achterkant van een identiteitskaart. De drie regels onderaan zijn gemarkeerd.',
+      'residencePermit': 'De achterkant van een verblijfsvergunning. De drie regels onderaan zijn gemarkeerd.',
+      'drivingLicence': 'De voorkant van een rijbewijs, met de pasfoto. De regel onderaan is gemarkeerd.',
+      'other': 'Een document. De regels onderaan zijn gemarkeerd.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get scanInstructionStart => 'Starten';
+
+  @override
   String get manualBack => 'Terug';
 
   @override
@@ -1280,7 +1334,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String manualLicenceIntro(int length) {
-    return 'Het is de enkele regel van $length tekens op de achterkant. Daarmee wordt de chip ontgrendeld.';
+    return 'Het is de enkele regel van $length tekens onderaan de voorkant. Daarmee wordt de chip ontgrendeld.';
   }
 
   @override

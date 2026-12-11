@@ -225,6 +225,33 @@ class GuidedButton extends StatelessWidget {
 
 enum GuidedButtonKind { primary, secondary }
 
+/// A tip on a guided intro screen: [icon] in a grey tile, [text] beside it.
+class GuidedTipRow extends StatelessWidget {
+  const GuidedTipRow({super.key, required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.guided;
+    return Row(
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(color: g.buttonGrey, borderRadius: BorderRadius.circular(12)),
+          child: Icon(icon, size: 18, color: g.slate),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(text, style: TextStyle(fontSize: 15, color: g.ink)),
+        ),
+      ],
+    );
+  }
+}
+
 /// System bar styling for a guided screen. Guided brands run edge-to-edge
 /// (see [enableGuidedEdgeToEdge]), so both bars are transparent and the
 /// screen draws behind them; this only picks light or dark icons to suit

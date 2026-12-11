@@ -104,7 +104,7 @@ void main() {
       await tester.pumpWidget(_buildWrapper(documentType: DocumentType.drivingLicence));
 
       expect(find.text('Scan driving licence'), findsOneWidget);
-      expect(find.text('Place the back of your driving licence in the frame'), findsOneWidget);
+      expect(find.text('Place the front of your driving licence in the frame'), findsOneWidget);
       expect(find.text('fake scanner ${DocumentType.drivingLicence.name}'), findsOneWidget);
     });
 

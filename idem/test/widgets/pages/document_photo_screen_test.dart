@@ -239,6 +239,33 @@ void main() {
     expect(sent.single.$2, camera.taken.single);
   });
 
+  testWidgets('a driving licence whose front the MRZ scan photographed, where its one-line MRZ is: shown first as '
+      'the front, then its back', (tester) async {
+    final camera = _FakeCamera();
+    final scanned = _scannedPhoto();
+    final sent = <(Uint8List, Uint8List)>[];
+    await tester.pumpWidget(
+      _screen(
+        camera,
+        documentType: DocumentType.drivingLicence,
+        scanned: scanned,
+        onPhotosTaken: (front, back) async => sent.add((front, back)),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.textContaining('photographed while the MRZ was read'), findsOneWidget);
+    expect(find.text('Front · 1 of 2'), findsOneWidget);
+    await _usePhoto(tester);
+    expect(find.text('Now photograph the back'), findsOneWidget);
+    expect(find.text('Back · 2 of 2'), findsOneWidget);
+    await _takeAndReview(tester);
+    await _usePhoto(tester);
+
+    expect(sent.single.$1, scanned);
+    expect(sent.single.$2, camera.taken.single);
+  });
+
   testWidgets('Retake on the scanned side takes that side again with the camera; back on the front returns to the '
       'scanned back', (tester) async {
     final camera = _FakeCamera();
@@ -247,7 +274,7 @@ void main() {
     await tester.pumpWidget(
       _screen(
         camera,
-        documentType: DocumentType.drivingLicence,
+        documentType: DocumentType.identityCard,
         scanned: scanned,
         onPhotosTaken: (front, back) async => sent.add((front, back)),
       ),

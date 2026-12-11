@@ -123,7 +123,7 @@ class GuidedFaceIntroView extends StatelessWidget {
                       Text(body, style: TextStyle(fontSize: 16, height: 1.5, color: g.bodyText)),
                       for (final (i, (icon, text)) in tips.indexed) ...[
                         SizedBox(height: i == 0 ? 22 : 14),
-                        _GuidedTipRow(style: g, icon: icon, text: text),
+                        GuidedTipRow(icon: icon, text: text),
                       ],
                     ],
                   ),
@@ -137,31 +137,6 @@ class GuidedFaceIntroView extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _GuidedTipRow extends StatelessWidget {
-  final GuidedStyle style;
-  final IconData icon;
-  final String text;
-  const _GuidedTipRow({required this.style, required this.icon, required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(color: style.buttonGrey, borderRadius: BorderRadius.circular(12)),
-          child: Icon(icon, size: 18, color: style.slate),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(text, style: TextStyle(fontSize: 15, color: style.ink)),
-        ),
-      ],
     );
   }
 }
