@@ -173,7 +173,7 @@ void main() {
       final offer = await run((r) {
         sent = r;
         return http.Response(
-          '{"openid_credential_offer_uri":"openid-credential-offer://?x","av_vci_uri":"av-vci://?x"}',
+          '{"openid_credential_offer_uri":"openid-credential-offer://?x","av_vci_uri":"av-vci://?x","tx_code":"12345"}',
           200,
         );
       });
@@ -183,6 +183,7 @@ void main() {
       expect(jsonDecode(sent.body), scan.toJson());
       expect(offer.avVciUri, 'av-vci://?x');
       expect(offer.openIdCredentialOfferUri, 'openid-credential-offer://?x');
+      expect(offer.txCode, '12345');
     });
 
     test('a failed chip or face check is an error', () async {
@@ -198,7 +199,23 @@ void main() {
         throwsException,
       );
       await expectLater(
-        run((_) => http.Response('{"openid_credential_offer_uri":"x","av_vci_uri":"https://evil.example"}', 200)),
+        run(
+          (_) => http.Response(
+            '{"openid_credential_offer_uri":"x","av_vci_uri":"https://evil.example","tx_code":"1"}',
+            200,
+          ),
+        ),
+        throwsException,
+      );
+    });
+
+    test('an offer without its one-time code is an error', () async {
+      await expectLater(
+        run((_) => http.Response('{"openid_credential_offer_uri":"x","av_vci_uri":"av-vci://?x"}', 200)),
+        throwsException,
+      );
+      await expectLater(
+        run((_) => http.Response('{"openid_credential_offer_uri":"x","av_vci_uri":"av-vci://?x","tx_code":""}', 200)),
         throwsException,
       );
     });
