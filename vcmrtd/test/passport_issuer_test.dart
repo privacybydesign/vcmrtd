@@ -1,10 +1,11 @@
 // Tests for DefaultPassportIssuer (lib/src/passport_issuer.dart).
 //
-// LIMITATION: DefaultPassportIssuer calls the top-level `http.post` directly
-// and does not accept an injectable http.Client, so its network methods cannot
-// be exercised deterministically without real I/O. We therefore cover only the
-// constructable / pure parts here (construction and the PassportIssuer
-// contract). The HTTP request/response branches remain uncovered by design.
+// DefaultPassportIssuer calls the top-level `http.post` directly; the age
+// verification tests swap in a MockClient through `http.runWithClient`.
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:test/test.dart';
 import 'package:vcmrtd/vcmrtd.dart';
 
@@ -152,6 +153,54 @@ void main() {
     test('host matching is exact and does not allow suffix look-alikes', () {
       expect(() => issuer.validateSessionUrl('https://irma.example.evil.com'), throwsException);
       expect(() => issuer.validateSessionUrl('https://notirma.example'), throwsException);
+    });
+  });
+
+  group('DefaultPassportIssuer.startAgeVerification', () {
+    final issuer = DefaultPassportIssuer(hostName: 'https://issuer.example');
+    final scan = RawDocumentData(
+      dataGroups: {'DG1': 'aa'},
+      efSod: 'bb',
+      sessionId: 'sess-1',
+      livenessTransactionId: 'txn-1',
+    );
+
+    Future<AgeVerificationOffer> run(http.Response Function(http.Request) respond) =>
+        http.runWithClient(() => issuer.startAgeVerification(scan), () => MockClient((r) async => respond(r)));
+
+    test('posts the scan to the age verification endpoint and returns the offer', () async {
+      late http.Request sent;
+      final offer = await run((r) {
+        sent = r;
+        return http.Response(
+          '{"openid_credential_offer_uri":"openid-credential-offer://?x","av_vci_uri":"av-vci://?x"}',
+          200,
+        );
+      });
+
+      expect(sent.method, 'POST');
+      expect(sent.url.toString(), 'https://issuer.example/api/age-verification');
+      expect(jsonDecode(sent.body), scan.toJson());
+      expect(offer.avVciUri, 'av-vci://?x');
+      expect(offer.openIdCredentialOfferUri, 'openid-credential-offer://?x');
+    });
+
+    test('a failed chip or face check is an error', () async {
+      await expectLater(
+        run((_) => http.Response('{"error":"invalid request","message":"passive authentication failed"}', 400)),
+        throwsA(isA<Exception>().having((e) => e.toString(), 'message', contains('passive authentication failed'))),
+      );
+    });
+
+    test('an offer without an av-vci link is an error, not an empty offer', () async {
+      await expectLater(
+        run((_) => http.Response('{"openid_credential_offer_uri":"openid-credential-offer://?x"}', 200)),
+        throwsException,
+      );
+      await expectLater(
+        run((_) => http.Response('{"openid_credential_offer_uri":"x","av_vci_uri":"https://evil.example"}', 200)),
+        throwsException,
+      );
     });
   });
 }
