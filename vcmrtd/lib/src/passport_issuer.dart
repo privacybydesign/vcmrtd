@@ -43,7 +43,10 @@ class AgeVerificationOffer {
   final String openIdCredentialOfferUri;
   final String avVciUri;
 
-  AgeVerificationOffer({required this.openIdCredentialOfferUri, required this.avVciUri});
+  /// The one-time code the wallet sends with the offer; it is not in the links.
+  final String txCode;
+
+  AgeVerificationOffer({required this.openIdCredentialOfferUri, required this.avVciUri, required this.txCode});
 }
 
 /// Interface for passport issuance http requests so they can be mocked/spied in the integration tests
@@ -58,7 +61,7 @@ abstract class PassportIssuer {
   Future<IrmaSessionPointer> startIrmaIssuanceSession(RawDocumentData documentDataResult, DocumentType docType);
 
   /// Sends an ICAO 9303 document scan (passport, ID card) to the age verification endpoint
-  /// and returns the offer for age mdocs.
+  /// and returns the offer for age mdocs with its one-time code.
   Future<AgeVerificationOffer> startAgeVerification(RawDocumentData documentDataResult);
 
   /// Only verifies the passport scanning result without starting an irma issuance session
@@ -213,8 +216,9 @@ class DefaultPassportIssuer implements PassportIssuer {
     if (body case {
       'openid_credential_offer_uri': final String openIdUri,
       'av_vci_uri': final String avVciUri,
-    } when openIdUri.isNotEmpty && Uri.tryParse(avVciUri)?.scheme == 'av-vci') {
-      return AgeVerificationOffer(openIdCredentialOfferUri: openIdUri, avVciUri: avVciUri);
+      'tx_code': final String txCode,
+    } when openIdUri.isNotEmpty && Uri.tryParse(avVciUri)?.scheme == 'av-vci' && txCode.isNotEmpty) {
+      return AgeVerificationOffer(openIdCredentialOfferUri: openIdUri, avVciUri: avVciUri, txCode: txCode);
     }
     throw Exception('Age verification returned no valid offer');
   }
