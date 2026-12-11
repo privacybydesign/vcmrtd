@@ -12,6 +12,7 @@ import 'package:idem/providers/liveness_mode_provider.dart';
 import 'package:idem/utils/document_dates.dart';
 import 'package:idem/services/flow_step_plan.dart';
 import 'package:idem/widgets/pages/data_screen_widgets/submit_to_proofing_session.dart';
+import 'package:idem/widgets/pages/document_instruction_screen.dart';
 import 'package:idem/widgets/pages/document_photo_screen.dart';
 import 'package:idem/widgets/pages/document_selection_screen.dart';
 import 'package:idem/widgets/pages/face_verification_entry_screen.dart';
@@ -71,6 +72,7 @@ void _pushFaceVerificationAfterChipRead(
 
 /// Where every flow starts, and where leaving one ends up.
 const selectDocTypePath = '/select_doc_type';
+const _scanInstructionsPath = '/scan_instructions';
 const _mrzReaderPath = '/mrz_reader';
 const _manualEntryPath = '/manual_entry';
 const _nfcReadingPath = '/nfc_reading';
@@ -560,10 +562,14 @@ void _startDocument(BuildContext context, DocumentType type, {bool replace = fal
   }
 
   final params = MrzReaderRouteParams(documentType: type);
-  replace
-      ? context.go(Uri(path: _mrzReaderPath, queryParameters: params.toQueryParams()).toString())
-      : context.pushMrzReaderScreen(params);
+  final location = Uri(path: _scanStartPath(type), queryParameters: params.toQueryParams()).toString();
+  replace ? context.go(location) : context.push(location);
 }
+
+/// Where scanning [type] starts: for a card, the screen that shows which side
+/// the camera reads (see [DocumentInstructionScreen]), whose Start opens the
+/// camera; a passport opens the camera straight away.
+String _scanStartPath(DocumentType type) => type == DocumentType.passport ? _mrzReaderPath : _scanInstructionsPath;
 
 /// The saved documents [info]'s session can reuse, newest first.
 List<WalletCard> _reusableDocuments(ProofingSessionInfo? info, List<WalletCard> wallet) {
@@ -1088,6 +1094,20 @@ GoRouter createRouter({
             );
           },
         ),
+      ),
+      GoRoute(
+        path: _scanInstructionsPath,
+        builder: (context, state) {
+          final params = MrzReaderRouteParams.fromQueryParams(state.uri.queryParameters);
+          final plan = _activePlan(context);
+          return DocumentInstructionScreen(
+            documentType: params.documentType,
+            onStart: () => context.pushMrzReaderScreen(params),
+            onBack: () => _popOrRestart(context),
+            stepNumber: plan.documentCaptureStepNumber ?? FlowStepPlan.defaultDocumentCaptureStep,
+            totalSteps: plan.totalSteps,
+          );
+        },
       ),
       GoRoute(
         path: _mrzReaderPath,

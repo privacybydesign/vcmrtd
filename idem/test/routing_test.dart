@@ -21,6 +21,7 @@ import 'package:idem/services/document_photo_quality.dart';
 import 'package:idem/services/face_verification_outcome.dart';
 import 'package:mrz_capture/mrz_capture.dart';
 import 'package:idem/widgets/pages/choose_document_screen.dart';
+import 'package:idem/widgets/pages/document_instruction_screen.dart';
 import 'package:idem/widgets/pages/document_photo_screen.dart';
 import 'package:idem/widgets/pages/document_selection_screen.dart';
 import 'package:idem/widgets/pages/driving_licence_data_screen.dart';
@@ -449,6 +450,50 @@ void main() {
       expect(find.byType(ScannerWrapper), findsOneWidget);
       expect(find.text('Scan ID card'), findsOneWidget);
       expect(find.text('fake route scanner ${DocumentType.identityCard.name}'), findsOneWidget);
+    });
+
+    for (final type in [DocumentType.identityCard, DocumentType.residencePermit, DocumentType.drivingLicence]) {
+      testWidgets('a chosen ${type.name} shows which side to scan first; Start opens the camera, and back on each '
+          'returns to the one before', (tester) async {
+        final router = createRouter(scannerBuilder: _scannerBuilder());
+        addTearDown(router.dispose);
+
+        await tester.pumpWidget(_routerApp(router));
+        router.go('/choose_document');
+        await tester.pumpAndSettle();
+        tester.widget<ChooseDocumentScreen>(find.byType(ChooseDocumentScreen)).onAddNew(type);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ScannerWrapper), findsNothing);
+        expect(tester.widget<DocumentInstructionScreen>(find.byType(DocumentInstructionScreen)).documentType, type);
+
+        await tester.tap(find.text('Start'));
+        await tester.pumpAndSettle();
+        expect(tester.widget<ScannerWrapper>(find.byType(ScannerWrapper)).documentType, type);
+        expect(find.text('fake route scanner ${type.name}'), findsOneWidget);
+
+        tester.widget<ScannerWrapper>(find.byType(ScannerWrapper)).onBack();
+        await tester.pumpAndSettle();
+        expect(find.byType(DocumentInstructionScreen), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Back'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ChooseDocumentScreen), findsOneWidget);
+      });
+    }
+
+    testWidgets('a chosen passport opens the camera straight away', (tester) async {
+      final router = createRouter(scannerBuilder: _scannerBuilder());
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(_routerApp(router));
+      router.go('/choose_document');
+      await tester.pumpAndSettle();
+      tester.widget<ChooseDocumentScreen>(find.byType(ChooseDocumentScreen)).onAddNew(DocumentType.passport);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DocumentInstructionScreen), findsNothing);
+      expect(tester.widget<ScannerWrapper>(find.byType(ScannerWrapper)).documentType, DocumentType.passport);
     });
 
     testWidgets('settings callback navigates to the settings screen and back', (tester) async {
@@ -1554,8 +1599,8 @@ void main() {
       expect(find.text('Residence permit'), findsNothing);
     });
 
-    testWidgets('proofing consent route: Continue on a flow accepting one document, none saved, scans it '
-        'straight away and back returns to the start', (tester) async {
+    testWidgets('proofing consent route: Continue on a flow accepting one document, none saved, goes straight '
+        'to scanning it and back returns to the start', (tester) async {
       final router = createRouter(scannerBuilder: _scannerBuilder());
       addTearDown(router.dispose);
       final sessionRef = const ProofingSessionRef(apiBase: 'http://10.0.0.1:8080', token: 'tok');
@@ -1575,9 +1620,16 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ChooseDocumentScreen), findsNothing);
+      // A card shows which side to scan first.
+      final instructions = tester.widget<DocumentInstructionScreen>(find.byType(DocumentInstructionScreen));
+      expect(instructions.documentType, DocumentType.identityCard);
+      await tester.tap(find.text('Start'));
+      await tester.pumpAndSettle();
       expect(tester.widget<ScannerWrapper>(find.byType(ScannerWrapper)).documentType, DocumentType.identityCard);
 
       tester.widget<ScannerWrapper>(find.byType(ScannerWrapper)).onBack();
+      await tester.pumpAndSettle();
+      tester.widget<DocumentInstructionScreen>(find.byType(DocumentInstructionScreen)).onBack();
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, selectDocTypePath);
     });

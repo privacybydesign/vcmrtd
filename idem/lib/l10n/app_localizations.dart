@@ -2006,6 +2006,36 @@ abstract class AppLocalizations {
   /// **'Enter details manually'**
   String get scanEnterDetailsManually;
 
+  /// No description provided for @scanInstructionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{docType, select, identityCard{Turn your ID card over} residencePermit{Turn your residence permit over} drivingLicence{Use the front of your driving licence} other{Place your document in the frame}}'**
+  String scanInstructionTitle(String docType);
+
+  /// No description provided for @scanInstructionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{docType, select, identityCard{The camera reads the three lines of letters, numbers and < signs on the back. Lay the card flat and make sure the whole back is in view.} residencePermit{The camera reads the three lines of letters, numbers and < signs on the back. Lay the card flat and make sure the whole back is in view.} drivingLicence{The camera reads the line of letters, numbers and < signs at the bottom of the front. Lay the licence flat and make sure the whole front is in view.} other{The camera reads the lines of letters, numbers and < signs at the bottom. Lay the document flat and make sure all of it is in view.}}'**
+  String scanInstructionBody(String docType);
+
+  /// No description provided for @scanInstructionTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the card out of direct lamplight, so it reflects less.'**
+  String get scanInstructionTip;
+
+  /// No description provided for @scanInstructionImage.
+  ///
+  /// In en, this message translates to:
+  /// **'{docType, select, identityCard{The back of an ID card. The three lines at the bottom are highlighted.} residencePermit{The back of a residence permit. The three lines at the bottom are highlighted.} drivingLicence{The front of a driving licence, with the photo. The line at the bottom is highlighted.} other{A document. The lines at the bottom are highlighted.}}'**
+  String scanInstructionImage(String docType);
+
+  /// No description provided for @scanInstructionStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get scanInstructionStart;
+
   /// No description provided for @manualBack.
   ///
   /// In en, this message translates to:

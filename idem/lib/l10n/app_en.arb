@@ -802,6 +802,32 @@
   "scanHideTips": "Hide tips",
   "scanShowTips": "Show tips and manual entry",
   "scanEnterDetailsManually": "Enter details manually",
+  "scanInstructionTitle": "{docType, select, identityCard{Turn your ID card over} residencePermit{Turn your residence permit over} drivingLicence{Use the front of your driving licence} other{Place your document in the frame}}",
+  "@scanInstructionTitle": {
+    "placeholders": {
+      "docType": {
+        "type": "String"
+      }
+    }
+  },
+  "scanInstructionBody": "{docType, select, identityCard{The camera reads the three lines of letters, numbers and < signs on the back. Lay the card flat and make sure the whole back is in view.} residencePermit{The camera reads the three lines of letters, numbers and < signs on the back. Lay the card flat and make sure the whole back is in view.} drivingLicence{The camera reads the line of letters, numbers and < signs at the bottom of the front. Lay the licence flat and make sure the whole front is in view.} other{The camera reads the lines of letters, numbers and < signs at the bottom. Lay the document flat and make sure all of it is in view.}}",
+  "@scanInstructionBody": {
+    "placeholders": {
+      "docType": {
+        "type": "String"
+      }
+    }
+  },
+  "scanInstructionTip": "Keep the card out of direct lamplight, so it reflects less.",
+  "scanInstructionImage": "{docType, select, identityCard{The back of an ID card. The three lines at the bottom are highlighted.} residencePermit{The back of a residence permit. The three lines at the bottom are highlighted.} drivingLicence{The front of a driving licence, with the photo. The line at the bottom is highlighted.} other{A document. The lines at the bottom are highlighted.}}",
+  "@scanInstructionImage": {
+    "placeholders": {
+      "docType": {
+        "type": "String"
+      }
+    }
+  },
+  "scanInstructionStart": "Start",
   "manualBack": "Back",
   "manualTopBarTitle": "Enter details",
   "manualContinue": "Continue",
