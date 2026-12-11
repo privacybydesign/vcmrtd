@@ -289,8 +289,9 @@ Future<Uint8List?> _preparedOrNull(Future<Uint8List> photo) async {
 
 /// The document_photo step, right after the MRZ scan that took [mrzSide]:
 /// the photo screen opens on its review - the user always sees what is sent.
-/// A passport's MRZ is on its photo page, so that is the whole photo; a
-/// card's (ID card, driving licence) is on its back, so the front follows.
+/// A passport's MRZ is on its photo page and a driving licence's on its
+/// front, so the back follows; an ID card's or residence permit's is on its
+/// back, so the front follows.
 void _documentPhotoFromScan(BuildContext context, Uint8List mrzSide, ScannedMRZ scannedMrz, DocumentType documentType) {
   context.push(
     _documentPhotoPath,

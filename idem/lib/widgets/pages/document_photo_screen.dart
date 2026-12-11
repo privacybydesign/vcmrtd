@@ -531,7 +531,8 @@ class DocumentPhotoScreen extends StatefulWidget {
   final DocumentType? documentType;
 
   /// The side the MRZ is on, photographed as the MRZ was read: a passport's
-  /// photo page (its front), a card's back. Needs [documentType] to say which.
+  /// photo page and a driving licence's front, an ID card's or residence
+  /// permit's back. Needs [documentType] to say which.
   final Uint8List? scanned;
 
   /// What the MRZ scan or chip read says the document is: both sides' text
@@ -556,8 +557,9 @@ class _DocumentPhotoScreenState extends State<DocumentPhotoScreen> with WidgetsB
   late final DocumentPhotoCamera _camera = widget.camera ?? DeviceDocumentPhotoCamera();
   var _state = _PhotoState.opening;
 
-  /// The sides asked for, in order: the scanned side first (a passport's
-  /// front, a card's back), otherwise front, then back.
+  /// The sides asked for, in order: the scanned side first (a passport's or
+  /// driving licence's front, an ID card's or residence permit's back),
+  /// otherwise front, then back.
   late final List<DocumentPhotoSide> _sides = _sidesToCapture();
   var _index = 0;
   final _taken = <DocumentPhotoSide, Uint8List>{};
@@ -593,7 +595,8 @@ class _DocumentPhotoScreenState extends State<DocumentPhotoScreen> with WidgetsB
   bool get _isPassport => widget.documentType == DocumentType.passport;
 
   List<DocumentPhotoSide> _sidesToCapture() {
-    if (widget.scanned != null && !_isPassport) return const [DocumentPhotoSide.back, DocumentPhotoSide.front];
+    final mrzOnFront = _isPassport || widget.documentType == DocumentType.drivingLicence;
+    if (widget.scanned != null && !mrzOnFront) return const [DocumentPhotoSide.back, DocumentPhotoSide.front];
     return const [DocumentPhotoSide.front, DocumentPhotoSide.back];
   }
 
