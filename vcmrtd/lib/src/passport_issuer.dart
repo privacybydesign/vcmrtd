@@ -57,8 +57,9 @@ abstract class PassportIssuer {
   /// which the app will use to start the normal issuance session flow.
   Future<IrmaSessionPointer> startIrmaIssuanceSession(RawDocumentData documentDataResult, DocumentType docType);
 
-  /// Sends a passport scan to the age verification endpoint and returns the offer for age mdocs.
-  Future<AgeVerificationOffer> startAgeVerification(RawDocumentData passportDataResult);
+  /// Sends an ICAO 9303 document scan (passport, ID card) to the age verification endpoint
+  /// and returns the offer for age mdocs.
+  Future<AgeVerificationOffer> startAgeVerification(RawDocumentData documentDataResult);
 
   /// Only verifies the passport scanning result without starting an irma issuance session
   Future<VerificationResponse> verifyPassport(RawDocumentData passportDataResult);
@@ -198,11 +199,11 @@ class DefaultPassportIssuer implements PassportIssuer {
   }
 
   @override
-  Future<AgeVerificationOffer> startAgeVerification(RawDocumentData passportDataResult) async {
+  Future<AgeVerificationOffer> startAgeVerification(RawDocumentData documentDataResult) async {
     final response = await http.post(
       Uri.parse('$hostName/api/age-verification'),
       headers: {'Content-Type': 'application/json'},
-      body: json.encode(passportDataResult.toJson()),
+      body: json.encode(documentDataResult.toJson()),
     );
     if (response.statusCode != 200) {
       throw Exception('Age verification failed: ${response.statusCode} ${response.body}');
