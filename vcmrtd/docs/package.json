@@ -51,6 +51,8 @@
     "serialize-javascript": ">=7.0.5",
     "uuid": ">=11.1.1",
     "joi": ">=18.2.1",
-    "qs": ">=6.16.0"
+    "qs": ">=6.16.0",
+    "tinypool": ">=2.1.2",
+    "websocket-driver": ">=0.8.3"
   }
 }
