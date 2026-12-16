@@ -133,10 +133,6 @@ final verification = await issuer.verifyPassport(result.rawData);
 - [x] PACE-CAM (Chip Authentication Mapping) support
 - [x] Extended Access Control (EAC) support
 
-## Documentation
-
-Full documentation is available at [privacybydesign.github.io/vcmrtd](https://privacybydesign.github.io/vcmrtd)
-
 ## Idem (app)
 
 The repository includes [Idem](../idem), an app built on this library, demonstrating:
@@ -147,11 +143,11 @@ The repository includes [Idem](../idem), an app built on this library, demonstra
 - Verifiable Credential issuance
 
 <p float="left">
-<img src="docs/static/images/home.jpg?raw=true" width="180px" alt="Home screen" />
-<img src="docs/static/images/scan.jpg?raw=true" width="180px" alt="MRZ scanning" />
-<img src="docs/static/images/info.jpg?raw=true" width="180px" alt="NFC positioning" />
-<img src="docs/static/images/read.jpg?raw=true" width="180px" alt="Reading progress" />
-<img src="docs/static/images/result.png?raw=true" width="180px" alt="Results" />
+<img src="screenshots/home.jpg?raw=true" width="180px" alt="Home screen" />
+<img src="screenshots/scan.jpg?raw=true" width="180px" alt="MRZ scanning" />
+<img src="screenshots/info.jpg?raw=true" width="180px" alt="NFC positioning" />
+<img src="screenshots/read.jpg?raw=true" width="180px" alt="Reading progress" />
+<img src="screenshots/result.png?raw=true" width="180px" alt="Results" />
 </p>
 
 ## Development

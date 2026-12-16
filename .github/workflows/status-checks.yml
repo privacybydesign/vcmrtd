@@ -207,16 +207,6 @@ jobs:
           name: app-dev-ios
           path: ./idem/fastlane/build/*.ipa
 
-  # Docusaurus site published to GitHub Pages (privacybydesign.github.io/vcmrtd).
-  docs:
-    uses: privacybydesign/github-workflows/.github/workflows/node-checks.yml@v1
-    permissions:
-      contents: read
-    with:
-      working-directory: vcmrtd/docs
-      scripts: typecheck build
-      ignore-scripts: true
-
   dependency-review:
     if: github.event_name == 'pull_request'
     uses: privacybydesign/github-workflows/.github/workflows/dependency-review.yml@v1
@@ -232,7 +222,7 @@ jobs:
   passed:
     name: Status checks passed
     if: always()
-    needs: [lint, quality, build-app-android, build-app-ios, docs, dependency-review, workflow-lint]
+    needs: [lint, quality, build-app-android, build-app-ios, dependency-review, workflow-lint]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
