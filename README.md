@@ -38,13 +38,13 @@ An alternative face-verification engine based on the proprietary Iris SDK from p
 The app supports choosing between the on-device `face_verification` engine and the Iris engine through the advanced settings.
 
 <p float="left">
-<img src="vcmrtd/docs/static/images/home2.jpg?raw=true" width="180px" alt="Home screen" />
-<img src="vcmrtd/docs/static/images/ocr.jpg?raw=true" width="180px" alt="MRZ scanning" />
-<img src="vcmrtd/docs/static/images/pre-nfc.jpg?raw=true" width="180px" alt="NFC positioning" />
-<img src="vcmrtd/docs/static/images/nfc.jpg?raw=true" width="180px" alt="NFC Reading progress" />
-<img src="vcmrtd/docs/static/images/result.jpg?raw=true" width="180px" alt="Results" />
-<img src="vcmrtd/docs/static/images/wallet.jpg"  width="180px" alt="Wallet" />
-<img src="vcmrtd/docs/static/images/wallet_add.jpg"  width="180p" alt="Wallet new"  />
+<img src="vcmrtd/screenshots/home2.jpg?raw=true" width="180px" alt="Home screen" />
+<img src="vcmrtd/screenshots/ocr.jpg?raw=true" width="180px" alt="MRZ scanning" />
+<img src="vcmrtd/screenshots/pre-nfc.jpg?raw=true" width="180px" alt="NFC positioning" />
+<img src="vcmrtd/screenshots/nfc.jpg?raw=true" width="180px" alt="NFC Reading progress" />
+<img src="vcmrtd/screenshots/result.jpg?raw=true" width="180px" alt="Results" />
+<img src="vcmrtd/screenshots/wallet.jpg"  width="180px" alt="Wallet" />
+<img src="vcmrtd/screenshots/wallet_add.jpg"  width="180p" alt="Wallet new"  />
 </p>
 
 ```sh

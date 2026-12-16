@@ -145,9 +145,6 @@ memory/
 CLAUDE.md
 .roomodes
 
-docs/.docusaurus/
-docs/build/
-/docs/node_modules/
 .dart-tool/dart-flutter-telemetry-session.json
 .dart-tool/dart-flutter-telemetry-dismissed-surveys.json
 .dart-tool/CLIENT_ID
