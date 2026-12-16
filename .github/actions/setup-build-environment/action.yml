@@ -50,6 +50,22 @@ runs:
     - name: Ensure Flutter is installed
       run: ./ci_scripts/install_flutter.sh
       shell: bash
+    - name: Check Gradle cache
+      if: runner.os == 'Linux'
+      # Without this every Android job resolves all Gradle plugins and
+      # dependencies from Maven Central, which rate-limits the shared runner
+      # addresses (HTTP 429) and fails the build.
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      env:
+        SEGMENT_DOWNLOAD_TIMEOUT_MINS: "5"
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: gradle-${{ runner.os }}-${{ hashFiles('idem/android/**/*.gradle', 'idem/android/gradle/wrapper/gradle-wrapper.properties', 'idem/pubspec.lock') }}
+        # A partly stale cache still saves most downloads after a dependency bump.
+        restore-keys: |
+          gradle-${{ runner.os }}-
     - name: Use correct Xcode version
       if: runner.os == 'macOS'
       # Apple rejects uploads built with an SDK older than iOS 26, which means
