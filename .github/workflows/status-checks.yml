@@ -132,6 +132,9 @@ jobs:
       run:
         working-directory: ./idem
     strategy:
+      # One job hitting a registry rate limit must not cancel the other three:
+      # any job that finishes also fills the Gradle cache for the rest.
+      fail-fast: false
       matrix:
         flavor: [alpha, beta]
         type: [apk, appbundle]
