@@ -306,6 +306,18 @@ class PACEError implements Exception {
   String toString() => message;
 }
 
+/// The chip refused the terminal's authentication token in step 4 (status
+/// word 6300, ICAO 9303 part 11, 4.4.4.2). Both sides derive that token from
+/// the access key, so the key is not this document's: the MRZ or CAN it was
+/// derived from was read or typed wrong.
+///
+/// The same key is refused again, and a chip may delay its answers after
+/// failed attempts (BSI-CC-PP-0068, FIA_AFL.1/PACE), so this must not be
+/// retried with the same key.
+class PACEKeyRejectedError extends PACEError {
+  PACEKeyRejectedError(super.message);
+}
+
 /// Result of a PACE session establishment, analogous to gmrtd's document.PaceResult.
 class PaceResult {
   final String oid;
@@ -740,7 +752,7 @@ class PACE {
         );
 
         Uint8List step4data = generateGeneralAuthenticateDataStep4(authToken: inputToken);
-        final step4Response = await icc.generalAuthenticatePACEstep4(data: step4data);
+        final step4Response = await _sendAuthToken(icc, step4data);
         //here the response is always 9000, otherwise exception is thrown
 
         ResponseAPDUStep4Pace apduStep4Pace = ResponseAPDUStep4Pace(step4Response);
@@ -822,10 +834,14 @@ class PACE {
           chipAuthenticated = true;
         }
         return chipAuthenticated;
+      } on PACEKeyRejectedError {
+        rethrow;
       } on Exception catch (e) {
         _log.error("PACE <ECDH> (4); Failed: $e");
         throw PACEError("PACE <ECDH> (4); Failed: $e");
       }
+    } on PACEKeyRejectedError {
+      rethrow;
     } on Exception catch (e) {
       _log.error("PACE <ECDH> key establishment failed: $e");
       throw PACEError("PACE <ECDH> key establishment failed: $e");
@@ -947,7 +963,7 @@ class PACE {
         );
 
         Uint8List step4data = generateGeneralAuthenticateDataStep4(authToken: inputToken);
-        final step4Response = await icc.generalAuthenticatePACEstep4(data: step4data);
+        final step4Response = await _sendAuthToken(icc, step4data);
         //here the response is always 9000, otherwise exception is thrown
 
         ResponseAPDUStep4Pace apduStep4Pace = ResponseAPDUStep4Pace(step4Response);
@@ -991,13 +1007,31 @@ class PACE {
           throw PACEError("PACE.Cipher algorithm is not supported");
         }
         _log.debug("... SM (with DH) session is set up.");
+      } on PACEKeyRejectedError {
+        rethrow;
       } on Exception catch (e) {
         _log.error("PACE <DH> (4); Failed: $e");
         throw PACEError("PACE <DH> (4); Failed: $e");
       }
+    } on PACEKeyRejectedError {
+      rethrow;
     } on Exception catch (e) {
       _log.error("PACE <DH> key establishment failed: $e");
       throw PACEError("PACE <DH> key establishment failed: $e");
+    }
+  }
+
+  /// Step 4: sends the terminal's authentication token and returns the chip's
+  /// answer. Throws [PACEKeyRejectedError] when the chip refuses the token.
+  static Future<Uint8List> _sendAuthToken(ICC icc, Uint8List step4data) async {
+    try {
+      return await icc.generalAuthenticatePACEstep4(data: step4data);
+    } on ICCError catch (e) {
+      if (e.sw == StatusWord.authenticationFailed) {
+        _log.error("PACE(4); The chip rejected the access key: $e");
+        throw PACEKeyRejectedError("PACE(4); The chip rejected the access key: $e");
+      }
+      rethrow;
     }
   }
 
@@ -1223,6 +1257,8 @@ class PACE {
         parameterId: paceDomainParameterId,
         chipAuthenticated: chipAuthenticated,
       );
+    } on PACEKeyRejectedError {
+      rethrow;
     } on Exception catch (e) {
       _log.error("PACE key establishment failed: $e");
       throw PACEError("PACE key establishment failed: $e");

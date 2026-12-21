@@ -272,6 +272,38 @@ void main() {
     }, timeout: const Timeout(Duration(seconds: 30)));
   });
 
+  // A key derived from a misread MRZ is not the chip's key. The chip only
+  // finds out in step 4, where the terminal's token then does not match its own.
+  group('PACE.initSession with a key the chip does not accept (simulated chip)', () {
+    final efCardAccess = EfCardAccess.fromBytes("31143012060A04007F0007020204020202010202010D".parseHex());
+    final protocol = efCardAccess.paceInfo!.protocol;
+    final chipKey = DBAKey("T22000129", DateTime(1964, 8, 12), DateTime(2010, 10, 31), paceMode: true);
+
+    test('throws PACEKeyRejectedError when the chip answers step 4 with 6300', () async {
+      // One character of the document number read wrong: O for 0.
+      final misreadKey = DBAKey("T2200O129", DateTime(1964, 8, 12), DateTime(2010, 10, 31), paceMode: true);
+      final icc = ICC(CapturingEcdhChip(dbaKey: chipKey, protocol: protocol, paramId: 13));
+
+      await expectLater(
+        PACE.initSession(paceKey: misreadKey, icc: icc, efCardAccess: efCardAccess),
+        throwsA(isA<PACEKeyRejectedError>()),
+      );
+      expect(icc.sm, isNull);
+    }, timeout: const Timeout(Duration(seconds: 30)));
+
+    test('another status word in step 4 is not reported as a rejected key', () async {
+      // 6A80, incorrect parameters in the data field: says nothing about the key.
+      final chip = _Step4StatusChip(dbaKey: chipKey, protocol: protocol, paramId: 13, statusWord: [0x6A, 0x80]);
+      final icc = ICC(chip);
+
+      await expectLater(
+        PACE.initSession(paceKey: chipKey, icc: icc, efCardAccess: efCardAccess),
+        throwsA(allOf(isA<PACEError>(), isNot(isA<PACEKeyRejectedError>()))),
+      );
+      expect(icc.sm, isNull);
+    }, timeout: const Timeout(Duration(seconds: 30)));
+  });
+
   group('PACE.initSession DH dispatch', () {
     test('routes to DH key establishment for a DH protocol', () async {
       // id-PACE-DH-GM-AES-CBC-CMAC-128, paramId 0 (1024-bit MODP/160).
@@ -505,6 +537,19 @@ class SimulatedDhChip extends ComProvider {
       }
     }
     throw ComProviderError("SimulatedDhChip: unexpected command ${cmd.hex()}");
+  }
+}
+
+/// A chip that answers step 4 with [statusWord], whatever token it is sent.
+class _Step4StatusChip extends CapturingEcdhChip {
+  final List<int> statusWord;
+
+  _Step4StatusChip({required super.dbaKey, required super.protocol, required super.paramId, required this.statusWord});
+
+  @override
+  Future<Uint8List> transceive(Uint8List cmd) async {
+    if (cmd[1] == 0x86 && _step == 3) return Uint8List.fromList(statusWord);
+    return super.transceive(cmd);
   }
 }
 

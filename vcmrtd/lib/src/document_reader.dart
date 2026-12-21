@@ -9,6 +9,7 @@ import 'package:vcmrtd/src/parsers/document_parser.dart';
 import 'package:vcmrtd/vcmrtd.dart';
 
 import '../internal.dart';
+import 'proto/pace.dart' show PACEKeyRejectedError;
 
 typedef IosNfcMessageMapper = String Function(DocumentReaderState);
 
@@ -569,6 +570,12 @@ class DocumentReader<DocType extends DocumentData> extends Notifier<DocumentRead
         if (_isCancelled || _isCancelException(e)) {
           return await _setToCancelState();
         }
+        if (e is PACEKeyRejectedError) {
+          // The chip refuses this key again on every retry, and it may answer
+          // slower after each refusal. Only another key can help.
+          _addLog('Not retrying: the chip rejected the access key');
+          rethrow;
+        }
         if (_progressMarker > progressBefore && total < maxAttemptsWithProgress) {
           // This attempt read new data before it failed: it does not use up
           // the budget.
@@ -621,6 +628,7 @@ class DocumentReader<DocType extends DocumentData> extends Notifier<DocumentRead
             if (_isCancelled || (e3 is Exception && _isCancelException(e3))) {
               return await _setToCancelState();
             }
+            if (e3 is PACEKeyRejectedError) rethrow;
           }
         }
       }
@@ -725,6 +733,9 @@ class DocumentReader<DocType extends DocumentData> extends Notifier<DocumentRead
   }
 
   DocumentReadingError _readingErrorFor(Object error) {
+    if (error is PACEKeyRejectedError) {
+      return DocumentReadingError.accessKeyRejected;
+    }
     if (NfcProviderError.isTagLost(error)) {
       return DocumentReadingError.tagLost;
     }
@@ -812,7 +823,18 @@ class DocumentReaderSessionEnded extends DocumentReaderState {
   final DocumentReaderState previousState;
 }
 
-enum DocumentReadingError { unknown, timeoutWaitingForTag, tagLost, failedToInitiateSession, invalidatedByUser }
+enum DocumentReadingError {
+  unknown,
+  timeoutWaitingForTag,
+  tagLost,
+  failedToInitiateSession,
+  invalidatedByUser,
+
+  /// The chip refused the access key during PACE: the MRZ or CAN the key was
+  /// derived from does not belong to this document. Reading again with the
+  /// same data fails the same way, so ask for the data again first.
+  accessKeyRejected,
+}
 
 // Typical size in bytes of each data group. The real size is only known once
 // a data group is being read, so these decide how big a part of the progress
