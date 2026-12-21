@@ -354,6 +354,11 @@ class _StubDocument implements DocumentData {}
 
 String _msg(DocumentReaderState s) => 'state:${s.runtimeType}';
 
+/// The message PACE gives a key the chip refused in step 4.
+const _keyRejected =
+    'PACE(4); The chip rejected the access key: '
+    'ICC Error: General authentication template (step 4) failed sw=6300';
+
 /// Bundles a configured DocumentReader + its container.
 class Harness {
   final ProviderContainer container;
@@ -827,6 +832,25 @@ void main() {
       expect(result, isNull);
       expect(h.state, isA<DocumentReaderCancelled>());
     });
+
+    test('a key the chip rejects when re-authenticating after a reconnect ends the read', () async {
+      // COM keeps failing, so the loop reconnects and authenticates again. The
+      // chip refuses the key that time: the loop must stop there instead of
+      // offering the chip the same key on every further attempt.
+      final h = makeHarness(
+        present: {DataGroups.dg1, DataGroups.dg2},
+        startSessionError: Exception('bac disabled'),
+        steps: {'COM': List.generate(5, (_) => _Step.fail(Exception('transient')))},
+      );
+      h.dgr.startSessionPaceErrorSequence = [null, PACEKeyRejectedError(_keyRejected)];
+
+      final result = await h.reader.readDocument(iosNfcMessages: _msg);
+
+      expect(result, isNull);
+      expect((h.state as DocumentReaderFailed).error, DocumentReadingError.accessKeyRejected);
+      // The first authentication and the one refused re-authentication.
+      expect(h.dgr.startSessionPaceCount, 2);
+    });
   });
 
   // --- readDocument: failure branches --------------------------------------
@@ -980,6 +1004,19 @@ void main() {
       final result = await h.reader.readDocument(iosNfcMessages: _msg);
       expect(result, isNull);
       expect((h.state as DocumentReaderFailed).error, DocumentReadingError.tagLost);
+    });
+
+    test('a key the chip rejects during PACE is not tried again', () async {
+      final h = makeHarness(
+        present: {DataGroups.dg1, DataGroups.dg2},
+        startSessionError: Exception('bac disabled'),
+        startSessionPaceError: PACEKeyRejectedError(_keyRejected),
+      );
+      final result = await h.reader.readDocument(iosNfcMessages: _msg);
+      expect(result, isNull);
+      expect((h.state as DocumentReaderFailed).error, DocumentReadingError.accessKeyRejected);
+      // Every further attempt is one more refusal the chip counts.
+      expect(h.dgr.startSessionPaceCount, 1);
     });
   });
 
