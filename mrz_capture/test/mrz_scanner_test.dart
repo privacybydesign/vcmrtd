@@ -326,6 +326,49 @@ void main() {
       expect(capturedLines, [_passportLine1, _passportLine2]);
     });
 
+    // The scanner takes a reading after one frame, so what the parser lets through
+    // is what the chip is asked with.
+    testWidgets('refuses a passport number that does not match its check digit', (tester) async {
+      await tester.pumpWidget(_scaffold(documentType: DocumentType.passport));
+      await tester.pump();
+      final state = _buildState(tester);
+
+      // L898902C3 with its 0 read as an O, and with its second 8 read as a 6. The
+      // parser used to swap O and 0 until the check digit fitted, which made the
+      // second one come out as L8969O2C3.
+      expect(state.debugTryParseAndNotify([_passportLine1, 'L8989O2C36UTO7408122F1204159ZE184226B<<<<<10']), isFalse);
+      expect(state.debugTryParseAndNotify([_passportLine1, 'L896902C36UTO7408122F1204159ZE184226B<<<<<10']), isFalse);
+      expect(state.debugCanProcess, isTrue);
+    });
+
+    // The Netherlands has no letter O in the numbers of its passports and identity
+    // cards, so the parser reads an O in one as a 0. Made-up documents with the
+    // number NX0B815K7, its 0 read as an O.
+    testWidgets('reads an O in the number of a Dutch passport as a 0', (tester) async {
+      await tester.pumpWidget(_scaffold(documentType: DocumentType.passport));
+      await tester.pump();
+
+      final mrz = _buildState(tester).debugParseScannedText([
+        'P<NLDJANSSEN<<ROOS<<<<<<<<<<<<<<<<<<<<<<<<<<',
+        'NXOB815K74NLD6503101F3108022<<<<<<<<<<<<<<<4',
+      ]);
+
+      expect(mrz?.documentNumber, 'NX0B815K7');
+    });
+
+    testWidgets('reads an O in the number of a Dutch identity card as a 0', (tester) async {
+      await tester.pumpWidget(_scaffold(documentType: DocumentType.identityCard));
+      await tester.pump();
+
+      final mrz = _buildState(tester).debugParseScannedText([
+        'I<NLDNXOB815K74<<<<<<<<<<<<<<<',
+        '6503101F3108022NLD<<<<<<<<<<<4',
+        'JANSSEN<<ROOS<<<<<<<<<<<<<<<<<',
+      ]);
+
+      expect(mrz?.documentNumber, 'NX0B815K7');
+    });
+
     testWidgets('does not notify twice after a successful parse disables processing', (tester) async {
       var count = 0;
       await tester.pumpWidget(_scaffold(documentType: DocumentType.passport, onSuccess: (result, lines, _) => count++));
