@@ -91,7 +91,7 @@ runs:
         path: idem/.dart_tool/hooks_runner/shared/dartcv4
         # No restore-keys: the build directory of another dartcv4 or another
         # toolchain is of no use to this one.
-        key: opencv-${{ runner.os }}-${{ hashFiles('ci_scripts/*') }}-${{ steps.opencv.outputs.inputs }}
+        key: opencv-${{ runner.os }}-${{ github.job }}-${{ hashFiles('ci_scripts/*') }}-${{ steps.opencv.outputs.inputs }}
     - name: Use correct Xcode version
       if: runner.os == 'macOS'
       # Apple rejects uploads built with an SDK older than iOS 26, which means
