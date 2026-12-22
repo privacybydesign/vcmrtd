@@ -343,14 +343,14 @@ void main() {
 
     // The Netherlands has no letter O in the numbers of its passports and identity
     // cards, so the parser reads an O in one as a 0. Made-up documents with the
-    // number NX0B815K7, its 0 read as an O.
+    // number NX0B815K7, its 0 read as an O. They expire on 2 August 2028.
     testWidgets('reads an O in the number of a Dutch passport as a 0', (tester) async {
       await tester.pumpWidget(_scaffold(documentType: DocumentType.passport));
       await tester.pump();
 
       final mrz = _buildState(tester).debugParseScannedText([
         'P<NLDJANSSEN<<ROOS<<<<<<<<<<<<<<<<<<<<<<<<<<',
-        'NXOB815K74NLD6503101F3108022<<<<<<<<<<<<<<<4',
+        'NXOB815K74NLD6503101F2808026<<<<<<<<<<<<<<<6',
       ]);
 
       expect(mrz?.documentNumber, 'NX0B815K7');
@@ -362,11 +362,25 @@ void main() {
 
       final mrz = _buildState(tester).debugParseScannedText([
         'I<NLDNXOB815K74<<<<<<<<<<<<<<<',
-        '6503101F3108022NLD<<<<<<<<<<<4',
+        '6503101F2808026NLD<<<<<<<<<<<6',
         'JANSSEN<<ROOS<<<<<<<<<<<<<<<<<',
       ]);
 
       expect(mrz?.documentNumber, 'NX0B815K7');
+    });
+
+    // Since 1 December 2019 these numbers have no 0 either. A document is valid for
+    // ten years at most, so in one that expires on 1 December 2029 an O is some
+    // other character, and the parser leaves it for the check digit to refuse.
+    testWidgets('refuses an O in the number of a Dutch document that has no 0 either', (tester) async {
+      await tester.pumpWidget(_scaffold(documentType: DocumentType.passport));
+      await tester.pump();
+      final state = _buildState(tester);
+
+      const names = 'P<NLDJANSSEN<<ROOS<<<<<<<<<<<<<<<<<<<<<<<<<<';
+      expect(state.debugTryParseAndNotify([names, 'NXOB815K74NLD6503101F2912017<<<<<<<<<<<<<<<8']), isFalse);
+      expect(state.debugCanProcess, isTrue);
+      expect(state.debugTryParseAndNotify([names, 'NX0B815K74NLD6503101F2912017<<<<<<<<<<<<<<<8']), isTrue);
     });
 
     testWidgets('does not notify twice after a successful parse disables processing', (tester) async {
