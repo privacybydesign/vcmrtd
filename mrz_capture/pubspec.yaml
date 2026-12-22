@@ -22,7 +22,7 @@ dependencies:
   mrz_parser:
     git:
       url: https://github.com/privacybydesign/mrz_parser.git
-      ref: 954c8e445b7541fb0788af9424e273253a3c2c69
+      ref: v4.0.0
   opencv_dart: ^2.2.2
 
 dev_dependencies:
