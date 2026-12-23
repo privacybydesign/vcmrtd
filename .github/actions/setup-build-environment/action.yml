@@ -71,10 +71,14 @@ runs:
       id: opencv
       # The dartcv4 that is pinned, which builds OpenCV, and the options the app
       # gives it. Other changes to these two files leave that build as it is.
+      # mrz_capture has no lock file, so of that package it is the version it
+      # asks for and its options.
       run: |
         {
           sed -n '/^  dartcv4:$/,/^    version:/p' idem/pubspec.lock
           sed -n '/^hooks:$/,$p' idem/pubspec.yaml
+          grep '^  opencv_dart:' mrz_capture/pubspec.yaml
+          sed -n '/^hooks:$/,$p' mrz_capture/pubspec.yaml
         } | sha256sum | cut -d ' ' -f 1 | sed 's/^/inputs=/' >> "$GITHUB_OUTPUT"
       shell: bash
     - name: Check OpenCV build cache
@@ -83,12 +87,15 @@ runs:
       # Android architecture in every job it first downloads that source from
       # GitHub, which rate-limits the shared runner addresses (HTTP 429) and
       # fails the build. With its build directory back in place the hook
-      # downloads nothing and compiles only what changed.
+      # downloads nothing and compiles only what changed. The tests of
+      # mrz_capture build OpenCV once more, in the directory of that package.
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       env:
         SEGMENT_DOWNLOAD_TIMEOUT_MINS: "5"
       with:
-        path: idem/.dart_tool/hooks_runner/shared/dartcv4
+        path: |
+          idem/.dart_tool/hooks_runner/shared/dartcv4
+          mrz_capture/.dart_tool/hooks_runner/shared/dartcv4
         # No restore-keys: the build directory of another dartcv4 or another
         # toolchain is of no use to this one.
         key: opencv-${{ runner.os }}-${{ github.job }}-${{ hashFiles('ci_scripts/*') }}-${{ steps.opencv.outputs.inputs }}
