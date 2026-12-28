@@ -19,8 +19,10 @@ class NfcProviderError extends ComProviderError {
   // NFCReaderError.readerTransceiveErrorTagConnectionLost. On iOS a chip that
   // stops answering also shows up as a tag response error, a tag that is no
   // longer connected, or iOS ending the session itself.
+  // Android says "Transceive failed" when it does not know yet that the tag is
+  // gone, which is what taking the card away gives most of the time.
   static final _tagLostPattern = RegExp(
-    r'tag was lost|tag connection lost|tag response error|tag is not connected|session invalidated unexpectedly',
+    r'tag was lost|transceive failed|tag connection lost|tag response error|tag is not connected|session invalidated unexpectedly',
     caseSensitive: false,
   );
 

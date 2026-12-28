@@ -90,10 +90,12 @@ void main() {
 
     test('isTagLost recognises the Android and iOS tag-lost texts', () {
       final android = NfcProviderError('PlatformException(500, Communication error, Tag was lost., null)');
+      final androidLink = NfcProviderError('PlatformException(500, Communication error, Transceive failed, null)');
       final ios = NfcProviderError(
         'PlatformException(500, Communication error with iso7816 tag, Tag connection lost, null)',
       );
       expect(NfcProviderError.isTagLost(android), true);
+      expect(NfcProviderError.isTagLost(androidLink), true);
       expect(NfcProviderError.isTagLost(ios), true);
     });
 

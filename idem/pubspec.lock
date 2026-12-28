@@ -310,8 +310,8 @@ packages:
     dependency: transitive
     description:
       path: "."
-      ref: "yivi-3.7.0-1"
-      resolved-ref: "b00aa8d36758f2fa2d3bbf0088eb0a67186b68b9"
+      ref: "yivi-3.7.0-2"
+      resolved-ref: "900f41ff53584cc8bd216a6a4a4046cdb8ca6a5e"
       url: "https://github.com/privacybydesign/flutter_nfc_kit.git"
     source: git
     version: "3.7.0"
